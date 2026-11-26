@@ -19,6 +19,12 @@ Ademhalings- en meditatie-app voor Android, opvolger van **Rustpunt 2.0**.
 
 > Dr. Lotte is een digitale coach voor ademhalings- en aandachtsoefeningen en vervangt geen medisch advies.
 
+## Installeren
+
+Download de APK van de laatste release (of uit `releases/`) op je Android-toestel en sta
+"installeren uit onbekende bronnen" toe. Versie 3.1 installeert als update over 3.0; Rustpunt 2.0
+(`be.rustpunt`) blijft daarnaast bestaan.
+
 ## Wat zit erin
 
 - **Vandaag**: begroeting, gesprek met Dr. Lotte, voorstel per dagdeel, weekoverzicht, check-in.
@@ -51,7 +57,13 @@ Audio opnieuw maken na een tekstwijziging in de JSON: genereer per tekst een cli
 Standaard-agent: `agent_7401m8cjtjfye7z85jfzvmekh0ck` ("Dr. Lotte v3 – ademhaling, Anapana & Metta"),
 een kopie van de v2-agent met de v3-systeemprompt uit het handover-document (incl. disclaimer).
 De app geeft `entry_point` mee: `uitleg_anapana`, `nagesprek na <sessie>` of het startscherm.
-Agent-ID en optionele API-sleutel (voor een privé-agent) staan in Instellingen.
+Agent-ID en API-sleutel staan in Instellingen.
+
+**Authenticatie staat aan** op deze agent (en op de oude Rustpunt-agent): een gesprek start alleen
+met een ondertekende sessie. Maak in ElevenLabs een API-sleutel met alleen leesrechten op Agents en
+vul die in de app in onder Instellingen → ElevenLabs-verbinding → API-sleutel. Zonder sleutel werkt
+het gesprek met Dr. Lotte niet; de gesproken oefeningen wel (die gebruiken de ingebouwde clips).
+De sleutel blijft op het toestel en hoort nooit in deze repository.
 
 ## Bouwen
 

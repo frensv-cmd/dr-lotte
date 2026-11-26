@@ -1,0 +1,68 @@
+# Dr. Lotte 3.0
+
+Ademhalings- en meditatie-app voor Android, opvolger van **Rustpunt 2.0**.
+
+> Dr. Lotte is een digitale coach voor ademhalings- en aandachtsoefeningen en vervangt geen medisch advies.
+
+## Wat zit erin
+
+- **Vandaag**: begroeting, gesprek met Dr. Lotte, voorstel per dagdeel, weekoverzicht, check-in.
+- **Ademhaling**: de vijf ademritmes uit v2 met ademcirkel, zeven korte oefeningen, stille timer.
+- **Vipassana & Anapana** (nieuw): Mini-Anapana 10 min, Anapana Verdieping 20 min, Metta 10 min,
+  volgens `app/src/main/assets/exercises_vipassana.json`. Dr. Lotte spreekt alles in het Nederlands;
+  geen muziek, geen externe Goenka-audio. Banner "Eerste keer Anapana?" opent een uitleggesprek,
+  na afloop kan een kort nagesprek.
+- **Dagboek**: stemmings-check-ins (ook die Dr. Lotte tijdens een gesprek noteert) en geoefende sessies.
+- **Gesprek met Dr. Lotte**: realtime spraak (of typen) via ElevenLabs Conversational AI, met dezelfde
+  client tools als v2 (ademcirkel, oefenstappen, stille timer, stemming noteren).
+
+## Architectuur Vipassana-sessies
+
+- `session/Sequencer.kt` – deterministische tijdlijn `idle → intro → practicing → outro → completed`.
+  Aanwijzingen vallen op `at_second` van de oefenklok; na de laatste volgt `silence_after_seconds`
+  stilte. Stiltes zitten in de timer, nooit in de audio, dus pauze/hervat en de voortgang kloppen.
+- `session/SessionService.kt` – foreground service (`mediaPlayback`) met **partial wake lock** tijdens
+  intro, oefenen en afronding, audiofocus en een melding met Pauzeren/Stoppen.
+- `session/ClipPlayer.kt` – speelt `assets/audio/<oefening>_<intro|cueN|outro>.mp3`
+  (ElevenLabs, stem "Cristina", dezelfde stem als de coach). Ontbreekt een clip, dan valt hij terug op
+  de Nederlandse Android-TTS.
+- Tijdens `practicing`: donker, prikkelarm scherm met alleen voortgangsring en Pauzeren/Stoppen.
+
+Audio opnieuw maken na een tekstwijziging in de JSON: genereer per tekst een clip met dezelfde stem
+(`okbmjAK8NioUeD7rgItA`, model `eleven_v4`) en zet hem als 64 kbps mono mp3 onder dezelfde naam.
+
+## ElevenLabs
+
+Standaard-agent: `agent_7401m8cjtjfye7z85jfzvmekh0ck` ("Dr. Lotte v3 – ademhaling, Anapana & Metta"),
+een kopie van de v2-agent met de v3-systeemprompt uit het handover-document (incl. disclaimer).
+De app geeft `entry_point` mee: `uitleg_anapana`, `nagesprek na <sessie>` of het startscherm.
+Agent-ID en optionele API-sleutel (voor een privé-agent) staan in Instellingen.
+
+## Bouwen
+
+```bash
+./gradlew testDebugUnitTest assembleRelease
+```
+
+Vereist JDK 17+ en Android SDK 36. Release-signing leest `keystore.properties` (niet in git):
+
+```
+storeFile=dr-lotte-release.jks
+storePassword=…
+keyAlias=drlotte
+keyPassword=…
+```
+
+Bewaar die keystore goed: zonder dezelfde sleutel kan een latere 3.x de geïnstalleerde app niet bijwerken.
+
+## Versies
+
+| | Rustpunt 2.0 | Dr. Lotte 3.0 |
+|---|---|---|
+| applicationId | `be.rustpunt` | `nl.drlotte.app` (naast elkaar installeerbaar) |
+| versionCode / Name | 2 / 2.0.0 | 3 / 3.0.0 |
+| APK | `releases/rustpunt-v2.0.apk` | `releases/dr-lotte-v3.0.apk` |
+| Git-tag | `v2.0.0` | `v3.0.0` |
+
+Gegevens uit Rustpunt 2.0 worden niet overgenomen: elke Android-app heeft een eigen afgeschermde
+opslag, en v2 heeft geen exportfunctie. Zie `docs/rustpunt-v2-inventaris.md`.

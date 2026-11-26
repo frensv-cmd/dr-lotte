@@ -1,0 +1,66 @@
+package nl.drlotte.app.data
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.util.Calendar
+
+/**
+ * Local, private storage in drlotte.json (the v2 app used rustpunt.json inside its own
+ * sandbox, which a different application id cannot read).
+ */
+object Store {
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = false }
+    private lateinit var file: File
+    private val _data = MutableStateFlow(AppData())
+    val data: StateFlow<AppData> = _data.asStateFlow()
+
+    fun init(context: Context) {
+        if (::file.isInitialized) return
+        file = File(context.filesDir, "drlotte.json")
+        _data.value = read(file) ?: AppData()
+    }
+
+    private fun read(f: File): AppData? = runCatching {
+        if (f.exists()) json.decodeFromString(AppData.serializer(), f.readText()) else null
+    }.getOrNull()
+
+    fun update(block: (AppData) -> AppData) {
+        _data.update(block)
+        persist(_data.value)
+    }
+
+    @Synchronized
+    private fun persist(d: AppData) {
+        val tmp = File(file.parentFile, file.name + ".tmp")
+        tmp.writeText(json.encodeToString(AppData.serializer(), d))
+        if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+    }
+
+    fun addMood(score: Int, feeling: String, note: String = "", source: String = "app") = update {
+        it.copy(moods = it.moods + MoodEntry(System.currentTimeMillis(), score.coerceIn(1, 10), feeling.trim(), note.trim(), source))
+    }
+
+    fun addPractice(id: String, title: String, durationSec: Int, completed: Boolean) = update {
+        it.copy(practices = it.practices + PracticeEntry(System.currentTimeMillis(), id, title, durationSec, completed))
+    }
+
+    fun daysPracticedLast7(d: AppData = data.value): Int {
+        val since = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
+        return d.practices.filter { it.timestamp >= since }.map { dayKey(it.timestamp) }.toSet().size
+    }
+
+    fun practicedToday(d: AppData = data.value): Boolean {
+        val today = dayKey(System.currentTimeMillis())
+        return d.practices.any { dayKey(it.timestamp) == today }
+    }
+
+    fun dayKey(ts: Long): Int {
+        val c = Calendar.getInstance().apply { timeInMillis = ts }
+        return c.get(Calendar.YEAR) * 1000 + c.get(Calendar.DAY_OF_YEAR)
+    }
+}

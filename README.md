@@ -1,6 +1,21 @@
-# Dr. Lotte 3.0
+# Dr. Lotte 3.1
 
 Ademhalings- en meditatie-app voor Android, opvolger van **Rustpunt 2.0**.
+
+## Nieuw in 3.1
+
+- **Ogen dicht, alleen stem.** Dr. Lotte begeleidt élke oefening met haar stem: de vijf ademritmes
+  (aanwijzing op elk faseritme, "nog twee keer", "laatste keer"), de zeven korte oefeningen, de stille
+  zit (met slotklank) en Vipassana & Anapana.
+- **Doel uitleggen.** Bij de eerste sessie van een oefening legt ze het doel uit; na elke vijf
+  afgeronde sessies volgt een korte herinnering (`Programs.purposeFor`).
+- **Hands-free.** De app opent in een gesprek; Dr. Lotte kiest samen met je een oefening en start ze
+  zelf (`start_guided_session`). Na afloop komt ze terug voor een kort nagesprek.
+- **Vormgeving en icoon van Rustpunt 2.0**: het v2-kleurenpalet (crème, marineblauw, koningsblauw,
+  mint, zon), donkere modus in nachtblauw, Nunito. App-icoon kiesbaar in Instellingen: Klassiek (v2),
+  Nacht of Rustig (3.0).
+- Alle gesproken tekst staat in `tools/voice_lines.py` → `assets/voice_lines.json`; clips in
+  `assets/audio/<key>.mp3`.
 
 > Dr. Lotte is een digitale coach voor ademhalings- en aandachtsoefeningen en vervangt geen medisch advies.
 
@@ -60,9 +75,9 @@ Bewaar die keystore goed: zonder dezelfde sleutel kan een latere 3.x de geïnsta
 | | Rustpunt 2.0 | Dr. Lotte 3.0 |
 |---|---|---|
 | applicationId | `be.rustpunt` | `nl.drlotte.app` (naast elkaar installeerbaar) |
-| versionCode / Name | 2 / 2.0.0 | 3 / 3.0.0 |
-| APK | `releases/rustpunt-v2.0.apk` | `releases/dr-lotte-v3.0.apk` |
-| Git-tag | `v2.0.0` | `v3.0.0` |
+| versionCode / Name | 2 / 2.0.0 | 3 / 3.0.0 → 4 / 3.1.0 |
+| APK | `releases/rustpunt-v2.0.apk` | `releases/dr-lotte-v3.0.apk`, `releases/dr-lotte-v3.1.apk` |
+| Git-tag | `v2.0.0` | `v3.0.0`, `v3.1.0` |
 
 Gegevens uit Rustpunt 2.0 worden niet overgenomen: elke Android-app heeft een eigen afgeschermde
 opslag, en v2 heeft geen exportfunctie. Zie `docs/rustpunt-v2-inventaris.md`.

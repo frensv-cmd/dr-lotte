@@ -31,6 +31,12 @@ class ClipPlayer(private val context: Context) {
 
     fun hasClip(key: String) = runCatching { context.assets.openFd("audio/$key.mp3").close(); true }.getOrDefault(false)
 
+    /** Length of what will be played for [u]: the clip, the bell, or an estimate for TTS. */
+    fun durationOf(u: Utterance): Long = when {
+        u.key == BELL -> BELL_MS
+        else -> durationMs(u.key) ?: Sequencer.estimateSpeechMs(u.text)
+    }
+
     fun durationMs(key: String): Long? = durations.getOrPut(key) {
         runCatching {
             context.assets.openFd("audio/$key.mp3").use { fd ->
@@ -45,6 +51,13 @@ class ClipPlayer(private val context: Context) {
 
     fun play(key: String, text: String, onDone: () -> Unit) {
         stopCurrent()
+        if (key == BELL) {
+            nl.drlotte.app.voice.Bell.ring()
+            val r = Runnable { onDone() }
+            bellDone = r
+            main.postDelayed(r, BELL_MS)
+            return
+        }
         if (hasClip(key)) {
             runCatching {
                 val mp = MediaPlayer()
@@ -102,7 +115,10 @@ class ClipPlayer(private val context: Context) {
         if (player == null && t != null && d != null) speakTts(t, d)
     }
 
+    private var bellDone: Runnable? = null
+
     private fun stopCurrent() {
+        bellDone?.let { main.removeCallbacks(it) }; bellDone = null
         player?.run { setOnCompletionListener(null); runCatching { stop() }; release() }
         player = null
         ttsDone = null; ttsText = null
@@ -114,5 +130,9 @@ class ClipPlayer(private val context: Context) {
         tts?.shutdown(); tts = null
     }
 
-    private companion object { const val TAG = "ClipPlayer" }
+    companion object {
+        private const val TAG = "ClipPlayer"
+        const val BELL = "bell"
+        const val BELL_MS = 4_200L
+    }
 }

@@ -7,7 +7,7 @@ const val DEFAULT_AGENT_ID = "agent_7401m8cjtjfye7z85jfzvmekh0ck"
 
 @Serializable
 data class AppData(
-    val schemaVersion: Int = 3,
+    val schemaVersion: Int = 4,
     val userName: String = "",
     val onboarded: Boolean = false,
     val moods: List<MoodEntry> = emptyList(),
@@ -18,6 +18,11 @@ data class AppData(
     val apiKey: String = "",
     val headphones: Boolean = false,
     val seenAnapanaGuide: Boolean = false,
+    /** Open straight into a spoken conversation with Dr. Lotte when the app starts. */
+    val autoTalk: Boolean = true,
+    /** After a session started from a conversation, return to Dr. Lotte for a short check-in. */
+    val autoCheckIn: Boolean = true,
+    val appIcon: String = "CLASSIC",
 )
 
 @Serializable

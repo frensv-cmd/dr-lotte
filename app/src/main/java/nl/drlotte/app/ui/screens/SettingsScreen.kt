@@ -33,6 +33,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import nl.drlotte.app.AppIcon
 import nl.drlotte.app.Nav
 import nl.drlotte.app.data.DEFAULT_AGENT_ID
 import nl.drlotte.app.data.Store
@@ -62,6 +72,51 @@ fun SettingsScreen(nav: Nav) {
             SectionTitle("Over jou")
             OutlinedTextField(name, { name = it; Store.update { d -> d.copy(userName = it.trim()) } },
                 label = { Text("Hoe mag Dr. Lotte je noemen?") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+
+            SectionTitle("Ogen dicht")
+            SoftCard {
+                Column {
+                    ToggleRow(
+                        "Bij openen meteen met Dr. Lotte praten",
+                        "De app opent in een gesprek. Je zegt wat je nodig hebt en Dr. Lotte kiest en begeleidt de oefening.",
+                        data.autoTalk,
+                    ) { v -> Store.update { it.copy(autoTalk = v) } }
+                    Spacer(Modifier.height(12.dp))
+                    ToggleRow(
+                        "Na de oefening terug naar Dr. Lotte",
+                        "Als Dr. Lotte de oefening startte, praat ze daarna kort met je na.",
+                        data.autoCheckIn,
+                    ) { v -> Store.update { it.copy(autoCheckIn = v) } }
+                }
+            }
+
+            SectionTitle("App-icoon")
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                AppIcon.entries.forEach { icon ->
+                    val selected = data.appIcon == icon.name
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
+                            .border(if (selected) 2.dp else 1.dp,
+                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                RoundedCornerShape(18.dp))
+                            .clickable {
+                                Store.update { it.copy(appIcon = icon.name) }
+                                AppIcon.apply(ctx, icon)
+                            }
+                            .padding(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(Modifier.size(56.dp).clip(RoundedCornerShape(14.dp))) {
+                            Image(painterResource(icon.background), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                            Image(painterResource(icon.foreground), icon.label, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(icon.label, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+            Text(AppIcon.byName(data.appIcon).description + " Het nieuwe icoon kan na enkele seconden verschijnen.",
+                color = Muted, style = MaterialTheme.typography.bodySmall)
 
             SectionTitle("Herinnering")
             SoftCard {
@@ -113,10 +168,26 @@ fun SettingsScreen(nav: Nav) {
             val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "" }
             Text("Versie $version · opvolger van Rustpunt 2.0", color = Muted)
             Text(
+                "Dr. Lotte begeleidt elke oefening met haar stem. Bij je eerste sessie van een oefening legt ze het doel uit, en na elke vijf sessies herinnert ze je eraan.",
+                color = Muted, style = MaterialTheme.typography.bodySmall,
+            )
+            Text(
                 "De categorie Vipassana & Anapana is vrij naar de openbare Mini-Anapana- en Metta-sessies van het Vipassana Research Institute (vridhamma.org), volledig in het Nederlands uitgesproken door Dr. Lotte. Er wordt geen externe audio afgespeeld.",
                 color = Muted, style = MaterialTheme.typography.bodySmall,
             )
         }
         DisclaimerFooter()
+    }
+}
+
+@Composable
+private fun ToggleRow(title: String, text: String, value: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(text, color = Muted, style = MaterialTheme.typography.bodySmall)
+        }
+        Spacer(Modifier.size(8.dp))
+        Switch(value, onChange)
     }
 }

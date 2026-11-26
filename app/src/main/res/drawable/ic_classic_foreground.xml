@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rustpunt 2.0 icon foreground: sun and a calm mint face with closed eyes -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFD04A" android:pathData="M73,35m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0" />
+    <path android:fillColor="#FF7FE3C4" android:pathData="M54,56m-25,0a25,25 0,1 1,50 0a25,25 0,1 1,-50 0" />
+    <path android:strokeColor="#FF12284C" android:strokeWidth="2.3" android:strokeLineCap="round"
+        android:pathData="M43,53q3.5,3.5 7,0M58,53q3.5,3.5 7,0M49.5,63q4.5,4 9,0" />
+</vector>

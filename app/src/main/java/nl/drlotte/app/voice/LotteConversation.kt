@@ -48,12 +48,17 @@ sealed interface Overlay {
     data class Silent(val minutes: Double, val label: String, val startedAt: Long) : Overlay
 }
 
+/** A voice-guided session Dr. Lotte asked the app to start (start_guided_session). */
+data class Launch(val programId: String, val cycles: Int?, val minutes: Int?)
+
 data class TalkState(
     val status: Talk = Talk.CONNECTING,
     val lines: List<Line> = emptyList(),
     val overlay: Overlay? = null,
     val error: String? = null,
     val micMuted: Boolean = false,
+    /** Set once Dr. Lotte has finished her sentence: the screen then hands over to the session. */
+    val launch: Launch? = null,
 )
 
 /** Where the conversation was opened from; passed to the agent as {{entry_point}}. */
@@ -63,7 +68,15 @@ data class EntryPoint(val key: String, val firstMessage: String? = null)
  * Real-time voice conversation with Dr. Lotte on ElevenLabs Conversational AI, over the
  * same WebSocket protocol and client tools as Rustpunt 2.0.
  */
-class LotteConversation(private val entry: EntryPoint, private val textOnly: Boolean) {
+class LotteConversation(
+    private val entry: EntryPoint,
+    private val textOnly: Boolean,
+    /** Exercise ids the app can guide by voice (for start_guided_session). */
+    private val programIds: Set<String> = emptySet(),
+) {
+    private var pendingLaunch: Launch? = null
+    private var pendingSince = 0L
+    private var quietSince = 0L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val json = Json { ignoreUnknownKeys = true }
     private val http = OkHttpClient.Builder().pingInterval(20, TimeUnit.SECONDS).readTimeout(0, TimeUnit.SECONDS).build()
@@ -140,6 +153,8 @@ class LotteConversation(private val entry: EntryPoint, private val textOnly: Boo
                 put("days_practiced", Store.daysPracticedLast7(d))
                 put("last_exercise", last)
                 put("entry_point", entry.key)
+                put("sessions_done", d.practices.filter { it.completed }.groupingBy { it.exerciseId }.eachCount()
+                    .entries.joinToString(", ") { "${it.key}: ${it.value}x" }.ifBlank { "nog geen" })
             }
             putJsonObject("conversation_config_override") {
                 if (entry.firstMessage != null) putJsonObject("agent") { put("first_message", entry.firstMessage) }
@@ -182,6 +197,18 @@ class LotteConversation(private val entry: EntryPoint, private val textOnly: Boo
         val id = c.str("tool_call_id") ?: return
         val p = c.obj("parameters") ?: JsonObject(emptyMap())
         val result: String = when (name) {
+            "start_guided_session" -> {
+                val sid = p.str("session")?.trim()
+                if (sid == null || sid !in programIds) return sendResult(id, "Onbekende oefening. Kies uit: ${programIds.joinToString()}", true)
+                pendingLaunch = Launch(
+                    sid,
+                    p["cycles"]?.jsonPrimitive?.intOrNull?.coerceIn(3, 20),
+                    p["minutes"]?.jsonPrimitive?.doubleOrNull?.toInt()?.coerceIn(1, 30),
+                )
+                pendingSince = System.currentTimeMillis()
+                quietSince = 0L
+                "De app start de oefening zodra je zin af is. Jouw stem begeleidt de oefening; daarna kom je terug voor een kort nagesprek."
+            }
             "start_breathing_exercise" -> {
                 val pattern = p.str("pattern")?.takeIf { Breathing.byId(it) != null } ?: "coherent"
                 val cycles = (p["cycles"]?.jsonPrimitive?.intOrNull ?: Breathing.byId(pattern)!!.defaultCycles).coerceIn(1, 20)
@@ -286,6 +313,15 @@ class LotteConversation(private val entry: EntryPoint, private val textOnly: Boo
                 val speaking = player?.speaking == true
                 val muteForEcho = speaking && !Store.data.value.headphones && !MicRecorder.echoCancelAvailable()
                 mic?.muted = muteForEcho
+                pendingLaunch?.let { l ->
+                    val now = System.currentTimeMillis()
+                    if (speaking) quietSince = 0L else if (quietSince == 0L) quietSince = now
+                    val quietLongEnough = quietSince != 0L && now - quietSince >= 900
+                    if ((quietLongEnough && now - pendingSince >= 1_500) || now - pendingSince >= 15_000) {
+                        pendingLaunch = null
+                        _state.update { it.copy(launch = l) }
+                    }
+                }
                 _state.update {
                     if (it.status == Talk.ENDED || it.status == Talk.ERROR) it
                     else it.copy(status = if (speaking) Talk.SPEAKING else Talk.LISTENING, micMuted = muteForEcho)

@@ -26,26 +26,32 @@ import kotlinx.coroutines.launch
 import nl.drlotte.app.DrLotteApp
 import nl.drlotte.app.MainActivity
 import nl.drlotte.app.R
+import nl.drlotte.app.content.Breathing
+import nl.drlotte.app.content.Guided
+import nl.drlotte.app.content.Programs
+import nl.drlotte.app.content.Scripts
 import nl.drlotte.app.content.Vipassana
-import nl.drlotte.app.content.VipassanaExercise
 import nl.drlotte.app.data.Store
 
 /**
- * Foreground media service that runs a Vipassana/Anapana session. It holds a partial
- * wake lock during intro, practicing and outro, so the timeline keeps running (and
- * Dr. Lotte keeps speaking) when the screen locks during a long silence.
+ * Foreground media service that runs every voice-guided session (breathing, short
+ * exercises, silent sitting, Vipassana/Anapana). It holds a partial wake lock during
+ * intro, practicing and outro, so the timeline keeps running (and Dr. Lotte keeps
+ * speaking) when the screen locks during a long silence.
  */
 class SessionService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var loop: Job? = null
     private var seq: Sequencer? = null
-    private var exercise: VipassanaExercise? = null
+    private var script: Script? = null
+    private var handsFree = false
     private lateinit var player: ClipPlayer
     private var wakeLock: PowerManager.WakeLock? = null
     private var focusRequest: AudioFocusRequest? = null
     private var paused = false
     private var lastTick = 0L
     private var lastNotified = 0L
+    private var lastPublished = 0L
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -56,7 +62,14 @@ class SessionService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_START -> intent.getStringExtra(EXTRA_ID)?.let { begin(it) } ?: stopSelf()
+            ACTION_START -> intent.getStringExtra(EXTRA_ID)?.let {
+                begin(
+                    it,
+                    intent.getIntExtra(EXTRA_CYCLES, -1).takeIf { c -> c > 0 },
+                    intent.getIntExtra(EXTRA_MINUTES, -1).takeIf { m -> m > 0 },
+                    intent.getBooleanExtra(EXTRA_HANDS_FREE, false),
+                )
+            } ?: stopSelf()
             ACTION_PAUSE -> setPaused(true)
             ACTION_RESUME -> setPaused(false)
             ACTION_STOP -> finish(stoppedEarly = true)
@@ -65,12 +78,23 @@ class SessionService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun begin(id: String) {
-        val ex = Vipassana.load(this).exercises.firstOrNull { it.id == id } ?: return stopSelf()
+    private fun buildScript(id: String, cycles: Int?, minutes: Int?): Script? {
+        val scripts = Scripts(Programs.voice(this)) { player.durationOf(it) }
+        val purpose = Programs.purposeFor(Store.completedCount(id))
+        Breathing.byId(id)?.let { return scripts.breath(it, cycles ?: it.defaultCycles, purpose) }
+        Guided.byId(id)?.let { return scripts.guided(it, purpose) }
+        if (id == Programs.SILENT_ID) return scripts.silent(minutes ?: 5, purpose)
+        Vipassana.load(this).exercises.firstOrNull { it.id == id }?.let { return scripts.vipassana(it, purpose) }
+        return null
+    }
+
+    private fun begin(id: String, cycles: Int?, minutes: Int?, handsFree: Boolean) {
         Store.init(this)
         teardown()
-        exercise = ex
-        val s = Sequencer(ex) { player.durationMs(it) }
+        val sc = buildScript(id, cycles, minutes) ?: return stopSelf()
+        script = sc
+        this.handsFree = handsFree
+        val s = Sequencer(sc) { player.durationOf(it) }
         seq = s
         paused = false
         publish()
@@ -89,7 +113,7 @@ class SessionService : Service() {
                 val dt = now - lastTick
                 lastTick = now
                 if (!paused) handle(s.advance(dt))
-                publish()
+                if (now - lastPublished >= 200) { lastPublished = now; publish() }
                 if (now - lastNotified > 5_000) { lastNotified = now; notifyUpdate() }
             }
         }
@@ -119,12 +143,12 @@ class SessionService : Service() {
 
     private fun finish(stoppedEarly: Boolean) {
         val s = seq ?: return stopSelf()
-        val ex = exercise!!
+        val sc = script!!
         val elapsedSec = (s.elapsedMs / 1000).toInt()
-        if (!stoppedEarly || elapsedSec >= 60) Store.addPractice(ex.id, ex.title, elapsedSec, completed = !stoppedEarly)
+        if (!stoppedEarly || elapsedSec >= 60) Store.addPractice(sc.id, sc.title, elapsedSec, completed = !stoppedEarly)
         SessionController._state.value = SessionController.state.value.copy(
             phase = Phase.COMPLETED, paused = false, speaking = false, stoppedEarly = stoppedEarly,
-            elapsedMs = s.elapsedMs,
+            elapsedMs = s.elapsedMs, handsFree = handsFree,
         )
         teardown()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -143,10 +167,12 @@ class SessionService : Service() {
 
     private fun publish() {
         val s = seq ?: return
+        val sc = script ?: return
         SessionController._state.value = SessionUiState(
-            exerciseId = exercise?.id, title = exercise?.title.orEmpty(), phase = s.phase,
+            exerciseId = sc.id, title = sc.title, phase = s.phase,
             paused = paused, speaking = s.speaking != null,
             elapsedMs = s.elapsedMs, totalMs = maxOf(s.plannedTotalMs, s.elapsedMs),
+            practiceMs = s.practiceMs, breath = sc.breath, handsFree = handsFree,
         )
     }
 
@@ -199,7 +225,7 @@ class SessionService : Service() {
         val time = s?.let { "${mmss(it.elapsedMs)} / ${mmss(it.plannedTotalMs)}" }.orEmpty()
         return NotificationCompat.Builder(this, DrLotteApp.CHANNEL_SESSION)
             .setSmallIcon(R.drawable.ic_stat_lotte)
-            .setContentTitle(exercise?.title ?: "Dr. Lotte")
+            .setContentTitle(script?.title ?: "Dr. Lotte")
             .setContentText(if (paused) "Gepauzeerd · $time" else "$phaseText · $time")
             .setContentIntent(open)
             .setOngoing(true)
@@ -233,8 +259,11 @@ class SessionService : Service() {
         const val ACTION_RESUME = "nl.drlotte.session.RESUME"
         const val ACTION_STOP = "nl.drlotte.session.STOP"
         const val EXTRA_ID = "id"
+        const val EXTRA_CYCLES = "cycles"
+        const val EXTRA_MINUTES = "minutes"
+        const val EXTRA_HANDS_FREE = "handsFree"
         private const val NOTIF_ID = 31
-        private const val TICK_MS = 250L
+        private const val TICK_MS = 100L
         fun mmss(ms: Long): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }
     }
 }

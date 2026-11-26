@@ -1,7 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="sand">#FFF6F1EA</color>
-    <color name="sage">#FF5E7D6A</color>
-    <color name="sage_dark">#FF3F5A4A</color>
-    <color name="ic_bg">#FF2F4A3D</color>
+    <color name="window_background">#FFFFF9EC</color>
 </resources>

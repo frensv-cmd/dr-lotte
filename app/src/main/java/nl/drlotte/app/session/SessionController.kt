@@ -15,6 +15,10 @@ data class SessionUiState(
     val speaking: Boolean = false,
     val elapsedMs: Long = 0,
     val totalMs: Long = 0,
+    val practiceMs: Long = 0,
+    val breath: BreathInfo? = null,
+    /** Started by Dr. Lotte from a conversation: go back to her afterwards. */
+    val handsFree: Boolean = false,
     /** True when the user stopped before the end. */
     val stoppedEarly: Boolean = false,
 ) {
@@ -27,9 +31,13 @@ object SessionController {
     internal val _state = MutableStateFlow(SessionUiState())
     val state: StateFlow<SessionUiState> = _state.asStateFlow()
 
-    fun start(context: Context, exerciseId: String) = send(context, SessionService.ACTION_START) {
-        putExtra(SessionService.EXTRA_ID, exerciseId)
-    }
+    fun start(context: Context, exerciseId: String, cycles: Int? = null, minutes: Int? = null, handsFree: Boolean = false) =
+        send(context, SessionService.ACTION_START) {
+            putExtra(SessionService.EXTRA_ID, exerciseId)
+            cycles?.let { putExtra(SessionService.EXTRA_CYCLES, it) }
+            minutes?.let { putExtra(SessionService.EXTRA_MINUTES, it) }
+            putExtra(SessionService.EXTRA_HANDS_FREE, handsFree)
+        }
     fun pause(context: Context) = send(context, SessionService.ACTION_PAUSE)
     fun resume(context: Context) = send(context, SessionService.ACTION_RESUME)
     fun stop(context: Context) = send(context, SessionService.ACTION_STOP)

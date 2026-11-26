@@ -9,7 +9,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -51,7 +49,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -61,14 +58,16 @@ import kotlinx.coroutines.delay
 import nl.drlotte.app.Nav
 import nl.drlotte.app.content.Breathing
 import nl.drlotte.app.content.Guided
+import nl.drlotte.app.content.Programs
 import nl.drlotte.app.data.Store
+import nl.drlotte.app.session.SessionController
 import nl.drlotte.app.session.SessionService
+import nl.drlotte.app.ui.Screen
 import nl.drlotte.app.ui.components.BreathingCircle
 import nl.drlotte.app.ui.components.DisclaimerFooter
+import nl.drlotte.app.ui.components.LotteFace
 import nl.drlotte.app.ui.components.SoftCard
 import nl.drlotte.app.ui.theme.Muted
-import nl.drlotte.app.ui.theme.Sage
-import nl.drlotte.app.ui.theme.SageLight
 import nl.drlotte.app.voice.Bell
 import nl.drlotte.app.voice.EntryPoint
 import nl.drlotte.app.voice.LotteConversation
@@ -83,16 +82,18 @@ fun ConversationScreen(entry: EntryPoint, nav: Nav) {
     var micAllowed by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
     }
-    var started by remember { mutableStateOf(false) }
+    // With the microphone already allowed, go straight into the spoken conversation (eyes closed).
+    var started by remember { mutableStateOf(micAllowed) }
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> micAllowed = ok; if (!ok) typing = true; started = true }
 
     if (!started) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.Center) {
+            LotteFace(96.dp, withSun = true)
+            Spacer(Modifier.height(16.dp))
             Text("Gesprek met Dr. Lotte", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
             Text(
-                if (micAllowed) "Spreek gewoon, Dr. Lotte luistert. Je kan op elk moment stoppen."
-                else "Om met Dr. Lotte te praten heeft de app je microfoon nodig. Je kan ook typen in plaats van spreken.",
+                "Om met Dr. Lotte te praten heeft de app je microfoon nodig. Daarna gaat alles met je stem: je mag je ogen sluiten.",
                 color = Muted,
             )
             Spacer(Modifier.height(16.dp))
@@ -104,10 +105,8 @@ fun ConversationScreen(entry: EntryPoint, nav: Nav) {
                 Switch(data.headphones, { v -> Store.update { it.copy(headphones = v) } })
             }
             Spacer(Modifier.height(24.dp))
-            Button(onClick = {
-                typing = false
-                if (micAllowed) started = true else askMic.launch(Manifest.permission.RECORD_AUDIO)
-            }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Start gesprek") }
+            Button(onClick = { typing = false; askMic.launch(Manifest.permission.RECORD_AUDIO) },
+                modifier = Modifier.fillMaxWidth().height(54.dp)) { Text("Microfoon toestaan en beginnen") }
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = { typing = true; started = true }, modifier = Modifier.fillMaxWidth()) { Text("Typen in plaats van spreken") }
             TextButton(onClick = { nav.pop() }) { Text("Terug") }
@@ -117,10 +116,19 @@ fun ConversationScreen(entry: EntryPoint, nav: Nav) {
         return
     }
 
-    val convo = remember { LotteConversation(entry, textOnly = typing) }
+    val ids = remember { Programs.all(ctx).map { it.id }.toSet() }
+    val convo = remember { LotteConversation(entry, textOnly = typing, programIds = ids) }
     DisposableEffect(convo) { convo.start(); onDispose { convo.stop() } }
     val st by convo.state.collectAsStateWithLifecycle()
     KeepScreenOn()
+
+    // Dr. Lotte started an exercise: hand over to the voice-guided session.
+    LaunchedEffect(st.launch) {
+        val l = st.launch ?: return@LaunchedEffect
+        convo.stop()
+        SessionController.start(ctx, l.programId, cycles = l.cycles, minutes = l.minutes, handsFree = true)
+        nav.replace(Screen.Session(l.programId, autoStart = true))
+    }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -132,7 +140,7 @@ fun ConversationScreen(entry: EntryPoint, nav: Nav) {
                 null -> Orb(st.status)
                 is Overlay.Breath -> OverlayCard(onClose = convo::closeOverlay) {
                     val p = Breathing.byId(ov.patternId)!!
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                         Text(p.title, style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(8.dp))
                         BreathingCircle(p, ov.cycles, size = 200.dp, onFinished = convo::breathingFinished)
@@ -145,12 +153,10 @@ fun ConversationScreen(entry: EntryPoint, nav: Nav) {
                         Spacer(Modifier.height(6.dp))
                         e.steps.forEachIndexed { i, s ->
                             val current = i + 1 == ov.step
-                            Text(
-                                "${i + 1}. $s",
+                            Text("${i + 1}. $s",
                                 color = if (current) MaterialTheme.colorScheme.onSurface else Muted.copy(alpha = 0.7f),
                                 style = if (current) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(vertical = 3.dp),
-                            )
+                                modifier = Modifier.padding(vertical = 3.dp))
                         }
                     }
                 }
@@ -178,7 +184,10 @@ fun ConversationScreen(entry: EntryPoint, nav: Nav) {
                     Text(
                         l.text,
                         modifier = Modifier.widthIn(max = 300.dp)
-                            .background(if (l.fromLotte) MaterialTheme.colorScheme.surface else SageLight, RoundedCornerShape(18.dp))
+                            .background(
+                                if (l.fromLotte) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.primaryContainer,
+                                RoundedCornerShape(18.dp),
+                            )
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -215,13 +224,9 @@ private fun OverlayCard(onClose: () -> Unit, content: @Composable () -> Unit) {
 @Composable
 private fun Orb(status: Talk) {
     val t = rememberInfiniteTransition(label = "orb")
-    val pulse by t.animateFloat(0.82f, 1f, infiniteRepeatable(tween(if (status == Talk.SPEAKING) 700 else 2400), RepeatMode.Reverse), label = "p")
+    val pulse by t.animateFloat(0f, 1f, infiniteRepeatable(tween(if (status == Talk.SPEAKING) 700 else 2600), RepeatMode.Reverse), label = "p")
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Canvas(Modifier.size(150.dp)) {
-            val r = size.minDimension / 2
-            drawCircle(SageLight, radius = r * (if (status == Talk.LISTENING || status == Talk.SPEAKING) pulse else 0.85f))
-            drawCircle(Sage.copy(alpha = if (status == Talk.SPEAKING) 0.95f else 0.7f), radius = r * 0.6f)
-        }
+        LotteFace(170.dp, breath = if (status == Talk.LISTENING || status == Talk.SPEAKING) pulse else 0f, talking = status == Talk.SPEAKING)
         Spacer(Modifier.height(8.dp))
         Text(
             when (status) {
@@ -235,4 +240,3 @@ private fun Orb(status: Talk) {
         )
     }
 }
-

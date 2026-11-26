@@ -1,11 +1,30 @@
 package nl.drlotte.app.session
 
-import nl.drlotte.app.content.VipassanaExercise
-
 enum class Phase { IDLE, INTRO, PRACTICING, OUTRO, COMPLETED }
 
-/** One thing Dr. Lotte says. [key] is the clip name in assets/audio (without .mp3). */
+/** One thing Dr. Lotte says. [key] is the clip name in assets/audio (without .mp3); "bell" is the closing bell. */
 data class Utterance(val key: String, val text: String)
+
+/** A cue on the practice clock. Droppable cues (encouragements) are skipped rather than delayed. */
+data class TimedCue(val atMs: Long, val utterance: Utterance, val droppable: Boolean = false)
+
+/** Breathing rhythm of a script, so the screen can draw the circle in sync with the voice. */
+data class BreathInfo(val patternId: String, val cycles: Int)
+
+/**
+ * A fully voice-guided session: spoken intro (+ purpose), cues on a practice clock with
+ * silence in between, and a spoken outro. Built by [nl.drlotte.app.content.Scripts].
+ */
+data class Script(
+    val id: String,
+    val title: String,
+    val intro: List<Utterance>,
+    val cues: List<TimedCue>,
+    /** Practice ends here (silence after the last cue included). */
+    val practiceEndMs: Long,
+    val outro: List<Utterance>,
+    val breath: BreathInfo? = null,
+)
 
 sealed interface SeqAction {
     data class Speak(val utterance: Utterance) : SeqAction
@@ -13,67 +32,58 @@ sealed interface SeqAction {
 }
 
 /**
- * Deterministic timeline for a spoken-and-silent session.
- *
- * The practice clock starts at 0 when the intro has been spoken. Cue i is spoken when the
- * clock reaches its at_second (or right after the previous cue if that one ran long).
- * After the last cue the session stays silent for its silence_after_seconds, then the
- * outro follows. All silence is kept here, never inside the TTS audio, so pause, resume
- * and the progress bar stay exact.
- *
- * The caller drives it: [advance] with the active (not paused) time that passed, and
- * [onSpeechFinished] when the current utterance has finished playing.
+ * Deterministic timeline. The caller drives it with [advance] (active time, pauses
+ * excluded) and [onSpeechFinished]. All silence lives here, never inside the audio,
+ * so pause, resume and the progress bar stay exact.
  */
 class Sequencer(
-    private val exercise: VipassanaExercise,
-    /** Real clip length if known; otherwise the estimate from the script is used. */
-    private val clipDurationMs: (String) -> Long? = { null },
+    private val script: Script,
+    private val clipDurationMs: (Utterance) -> Long = { estimateSpeechMs(it.text) },
 ) {
-    private val cues = exercise.phases.practiceCues.sortedBy { it.atSecond }
+    private val cues = script.cues.sortedBy { it.atMs }
 
     var phase: Phase = Phase.IDLE
         private set
     var speaking: Utterance? = null
         private set
-    /** Active time since start, excluding pauses. */
     var elapsedMs: Long = 0
         private set
-    /** Practice clock (0 at the end of the intro). */
+    /** Practice clock (0 when the practice part starts). */
     var practiceMs: Long = 0
         private set
+    /** Index of the last practice cue that was spoken (-1 before the first). */
+    var lastCueIndex: Int = -1
+        private set
 
+    private var introIdx = 0
+    private var outroIdx = 0
     private var nextCue = 0
-    private var practiceEndMs: Long? = null
+    private var gapLeftMs = 0L
+    private var afterGap: (() -> List<SeqAction>)? = null
 
-    fun introUtterance() = Utterance("${exercise.id}_intro", exercise.phases.intro.spokenTextNl)
-    fun cueUtterance(i: Int) = Utterance("${exercise.id}_cue${i + 1}", cues[i].spokenTextNl)
-    fun outroUtterance() = Utterance("${exercise.id}_outro", exercise.phases.outro.spokenTextNl)
-
-    /** Planned total length, used for the progress bar. */
     val plannedTotalMs: Long
         get() {
-            val intro = clipDurationMs(introUtterance().key) ?: exercise.phases.intro.estimatedSeconds * 1000L
-            val outro = clipDurationMs(outroUtterance().key) ?: exercise.phases.outro.estimatedSeconds * 1000L
-            return intro + plannedPracticeMs + outro
-        }
-
-    val plannedPracticeMs: Long
-        get() {
-            if (cues.isEmpty()) return 0
-            val last = cues.lastIndex
-            val lastSpeech = clipDurationMs(cueUtterance(last).key) ?: estimateSpeechMs(cues[last].spokenTextNl)
-            return cues[last].atSecond * 1000L + lastSpeech + cues[last].silenceAfterSeconds * 1000L
+            fun spoken(list: List<Utterance>) =
+                list.sumOf { clipDurationMs(it) } + GAP_MS * (list.size - 1).coerceAtLeast(0)
+            val lead = if (script.intro.isNotEmpty()) LEAD_IN_MS else 0
+            return spoken(script.intro) + lead + script.practiceEndMs + spoken(script.outro)
         }
 
     fun start(): List<SeqAction> {
         check(phase == Phase.IDLE) { "already started" }
         phase = Phase.INTRO
-        return listOf(SeqAction.PhaseChanged(Phase.INTRO), speak(introUtterance()))
+        val first = listOf<SeqAction>(SeqAction.PhaseChanged(Phase.INTRO))
+        return if (script.intro.isEmpty()) first + beginPractice() else first + speak(script.intro[0])
     }
 
     fun advance(dtMs: Long): List<SeqAction> {
         if (phase == Phase.IDLE || phase == Phase.COMPLETED || dtMs <= 0) return emptyList()
         elapsedMs += dtMs
+        if (afterGap != null && speaking == null) {
+            gapLeftMs -= dtMs
+            if (gapLeftMs <= 0) { val f = afterGap!!; afterGap = null; return f() }
+            return emptyList()
+        }
         if (phase != Phase.PRACTICING) return emptyList()
         practiceMs += dtMs
         return checkPractice()
@@ -84,41 +94,48 @@ class Sequencer(
         speaking = null
         return when (phase) {
             Phase.INTRO -> {
-                phase = Phase.PRACTICING
-                practiceMs = 0
-                listOf<SeqAction>(SeqAction.PhaseChanged(Phase.PRACTICING)) + checkPractice()
+                introIdx++
+                if (introIdx < script.intro.size) waitThen(GAP_MS) { listOf(speak(script.intro[introIdx])) }
+                else waitThen(LEAD_IN_MS) { beginPractice() }
             }
-            Phase.PRACTICING -> {
-                if (nextCue >= cues.size && practiceEndMs == null) {
-                    practiceEndMs = practiceMs + cues.last().silenceAfterSeconds * 1000L
-                }
-                checkPractice()
-            }
+            Phase.PRACTICING -> checkPractice()
             Phase.OUTRO -> {
-                phase = Phase.COMPLETED
-                listOf(SeqAction.PhaseChanged(Phase.COMPLETED))
+                outroIdx++
+                if (outroIdx < script.outro.size) waitThen(GAP_MS) { listOf(speak(script.outro[outroIdx])) }
+                else { phase = Phase.COMPLETED; listOf(SeqAction.PhaseChanged(Phase.COMPLETED)) }
             }
             else -> emptyList()
         }
     }
 
+    private fun waitThen(ms: Long, then: () -> List<SeqAction>): List<SeqAction> {
+        gapLeftMs = ms
+        afterGap = then
+        return emptyList()
+    }
+
+    private fun beginPractice(): List<SeqAction> {
+        phase = Phase.PRACTICING
+        practiceMs = 0
+        return listOf<SeqAction>(SeqAction.PhaseChanged(Phase.PRACTICING)) + checkPractice()
+    }
+
     private fun checkPractice(): List<SeqAction> {
         if (speaking != null) return emptyList()
+        // Skip optional cues whose moment has passed (e.g. after a long cue).
+        while (nextCue < cues.size && cues[nextCue].droppable && practiceMs - cues[nextCue].atMs > DROP_LATE_MS) nextCue++
         if (nextCue < cues.size) {
-            if (practiceMs >= cues[nextCue].atSecond * 1000L) {
-                val u = cueUtterance(nextCue)
-                nextCue++
-                return listOf(speak(u))
+            if (practiceMs >= cues[nextCue].atMs) {
+                lastCueIndex = nextCue
+                return listOf(speak(cues[nextCue++].utterance))
             }
             return emptyList()
         }
-        val end = practiceEndMs ?: run {
-            // No cues at all: go straight to the outro.
-            if (cues.isEmpty()) 0L else return emptyList()
-        }
-        if (practiceMs >= end) {
+        if (practiceMs >= script.practiceEndMs) {
             phase = Phase.OUTRO
-            return listOf(SeqAction.PhaseChanged(Phase.OUTRO), speak(outroUtterance()))
+            val changed = listOf<SeqAction>(SeqAction.PhaseChanged(Phase.OUTRO))
+            if (script.outro.isEmpty()) { phase = Phase.COMPLETED; return listOf(SeqAction.PhaseChanged(Phase.COMPLETED)) }
+            return changed + speak(script.outro[0])
         }
         return emptyList()
     }
@@ -128,13 +145,16 @@ class Sequencer(
         return SeqAction.Speak(u)
     }
 
-    /** Seconds of silence until the next spoken cue (for a calm "next cue" hint), or null. */
+    /** Silence left until the next spoken cue, or null. */
     fun msUntilNextCue(): Long? =
         if (phase == Phase.PRACTICING && nextCue < cues.size && speaking == null)
-            (cues[nextCue].atSecond * 1000L - practiceMs).coerceAtLeast(0) else null
+            (cues[nextCue].atMs - practiceMs).coerceAtLeast(0) else null
 
     companion object {
+        const val GAP_MS = 900L
+        const val LEAD_IN_MS = 2_000L
+        const val DROP_LATE_MS = 700L
         /** Rough Dutch speaking rate for calm guidance (~12.5 characters per second). */
-        fun estimateSpeechMs(text: String): Long = (text.length * 80L).coerceAtLeast(2000)
+        fun estimateSpeechMs(text: String): Long = if (text.isEmpty()) 4_200 else (text.length * 80L).coerceAtLeast(900)
     }
 }

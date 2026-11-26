@@ -49,6 +49,9 @@ object Store {
         it.copy(practices = it.practices + PracticeEntry(System.currentTimeMillis(), id, title, durationSec, completed))
     }
 
+    /** Finished sessions of one exercise; drives the purpose explanation and reminders. */
+    fun completedCount(id: String, d: AppData = data.value): Int = d.practices.count { it.exerciseId == id && it.completed }
+
     fun daysPracticedLast7(d: AppData = data.value): Int {
         val since = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
         return d.practices.filter { it.timestamp >= since }.map { dayKey(it.timestamp) }.toSet().size

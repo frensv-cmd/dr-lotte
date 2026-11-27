@@ -57,13 +57,7 @@ Audio opnieuw maken na een tekstwijziging in de JSON: genereer per tekst een cli
 Standaard-agent: `agent_7401m8cjtjfye7z85jfzvmekh0ck` ("Dr. Lotte v3 – ademhaling, Anapana & Metta"),
 een kopie van de v2-agent met de v3-systeemprompt uit het handover-document (incl. disclaimer).
 De app geeft `entry_point` mee: `uitleg_anapana`, `nagesprek na <sessie>` of het startscherm.
-Agent-ID en API-sleutel staan in Instellingen.
-
-**Authenticatie staat aan** op deze agent (en op de oude Rustpunt-agent): een gesprek start alleen
-met een ondertekende sessie. Maak in ElevenLabs een API-sleutel met alleen leesrechten op Agents en
-vul die in de app in onder Instellingen → ElevenLabs-verbinding → API-sleutel. Zonder sleutel werkt
-het gesprek met Dr. Lotte niet; de gesproken oefeningen wel (die gebruiken de ingebouwde clips).
-De sleutel blijft op het toestel en hoort nooit in deze repository.
+Agent-ID en optionele API-sleutel (voor een privé-agent) staan in Instellingen.
 
 ## Bouwen
 

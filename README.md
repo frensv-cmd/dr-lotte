@@ -52,8 +52,9 @@ npm run build          # dist/ (kopieert eerst de clips en JSON uit app/src/main
 node scripts/e2e.mjs   # Chromium met iPhone-emulatie; --live voert ook een echt gesprek met de agent
 ```
 
-Publiceren: `web/dist` naar Netlify-project `dr-lotte`. Voor automatisch publiceren bij elke push:
-koppel de repo in Netlify met basismap `web` (de build gebruikt `web/netlify.toml`).
+Publiceren: Netlify-project `dr-lotte`, gekoppeld aan deze repo (branch `main`, basismap `web`).
+Elke push die `web/` of `app/src/main/assets` wijzigt, wordt automatisch gebouwd en gepubliceerd;
+commits die alleen Android raken slaan de build over (`ignore` in `web/netlify.toml`).
 
 ## Wat zit erin
 

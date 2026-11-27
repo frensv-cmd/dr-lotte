@@ -1,0 +1,7 @@
+# Dr. Lotte for iPhone (web app). Shared content comes from ../app/src/main/assets.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

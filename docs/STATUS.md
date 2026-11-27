@@ -6,10 +6,11 @@
 
 | | |
 |---|---|
-| App | Dr. Lotte, Android (Kotlin, Jetpack Compose) |
+| App | Dr. Lotte, Android (Kotlin, Jetpack Compose) en iPhone (web-app, Preact + TypeScript) |
 | Versie | 3.1.0 (versionCode 4) |
 | applicationId | `nl.drlotte.app` (installeert naast Rustpunt 2.0, `be.rustpunt`) |
 | SDK | minSdk 26 · targetSdk 35 · compileSdk 36 |
+| iPhone | https://dr-lotte.netlify.app (Safari › Deel › Zet op beginscherm) |
 | Repository | https://github.com/frensv-cmd/dr-lotte (op het moment van schrijven **publiek**) |
 | Voorganger | Rustpunt 2.0. Die broncode was niet beschikbaar; v3 is nieuw gebouwd op basis van de v2-APK |
 
@@ -56,6 +57,20 @@ Tijdens het oefenen is het scherm donker met alleen een voortgangsring en Pauzer
   koptelefoon, ElevenLabs agent-ID en optionele API-sleutel.
 - **Dagelijkse herinnering** (WorkManager), alleen als je die dag nog niet geoefend hebt.
 
+### iPhone (web-app)
+Dezelfde inhoud, stem, oefeningen, doelregel, hands-free flow en agent als Android, gebouwd als
+web-app in `web/`. De tijdlijn (`Sequencer`), de scriptbouwer en het gesprek (WebSocket-protocol en
+client tools) zijn 1-op-1 overgezet; clips en JSON komen bij het bouwen uit `app/src/main/assets`.
+
+| Android | iPhone |
+|---|---|
+| Gesprek opent vanzelf bij starten | Eén tik op het startscherm ("Tik om met Dr. Lotte te praten"); iOS laat geluid en microfoon pas na een tik toe |
+| Oefening loopt door bij vergrendeld scherm (voorgrondservice) | Scherm blijft aan en donker (Wake Lock, met terugval op een stil videootje); vergrendelen pauzeert, één tik gaat verder |
+| Dagelijkse melding (WorkManager) | Agenda-afspraak (`.ics`) met melding, elke dag op het gekozen uur |
+| Icoon wisselen in de app | Icoon kiezen vóór "Zet op beginscherm" |
+| Optionele API-sleutel | Niet in de web-app (een sleutel in de browser is niet af te schermen) |
+| — | Kopie van je gegevens bewaren en terugzetten; alle clips offline bewaren (ongeveer 10 MB) |
+
 ### Vormgeving
 - Palet, icoon en lettertype (Nunito) van Rustpunt 2.0, overgenomen uit de v2-APK: crème `#FFF9EC`,
   marineblauw `#12284C`, koningsblauw `#2D5BE3`, mint `#7FE3C4`, groen `#19B58A`, zon `#FFD04A`.
@@ -76,6 +91,14 @@ dr-lotte/
 │   └── rustpunt-v2-inventaris.md Wat er uit de v2-APK en v2-agent gehaald is
 ├── releases/                     rustpunt-v2.0.apk, dr-lotte-v3.0.apk, dr-lotte-v3.1.apk
 ├── tools/voice_lines.py          Bron van alle gesproken teksten (genereert voice_lines.json)
+├── web/                          iPhone-web-app (Preact + TypeScript + Vite)
+│   ├── scripts/                  sync-assets (clips/JSON uit app/), make-icons, e2e (Playwright)
+│   ├── public/                   manifest, service worker, mic-worklet, iconen, Nunito, _headers
+│   ├── src/content/              breathing, guided, vipassana, programs (scriptbouwer), suggestions
+│   ├── src/session/              sequencer, session (tijdlijn-loop), audio (Web Audio, klank), wake
+│   ├── src/voice/conversation.ts ElevenLabs WebSocket, microfoon, client tools
+│   ├── src/ui/                   style.css (v2-palet), components, screens
+│   └── test/sequencer.test.ts    Dezelfde 10 controles als SequencerTest
 └── app/src/
     ├── main/
     │   ├── AndroidManifest.xml   Activity + 3 launcher-aliases, SessionService (mediaPlayback)
@@ -137,6 +160,20 @@ niet overgenomen (andere app-sandbox, v2 heeft geen export).
 - Laatste run: 23/23 tests geslaagd (tijdlijn, ademritme met echte cliplengtes, doelregel, clipdekking,
   13 schermafdrukken in licht en donker).
 
+iPhone:
+
+```bash
+cd web && npm install && npm test && npm run build && node scripts/e2e.mjs
+```
+
+- 10/10 unittests (zelfde controles als Android).
+- End-to-end in Chromium met iPhone-emulatie: alle schermen, een volledige box-ademhaling met echte
+  clips (12 aanwijzingen binnen 50 ms op het ritme, intro → doel → oefening → afronding, opgeslagen),
+  doelregel bij tweede keer, donkere modus.
+- Echt gesprek met de v3-agent: begroeting met naam, `start_guided_session(stop)` → app start de
+  STOP-oefening na Lotte's zin, met uitleg van het doel.
+- Live site gecontroleerd: service worker, manifest, iconen, clips.
+
 ---
 
 ## Versies en GitHub
@@ -158,12 +195,22 @@ gemaakt worden; dat gaat via de GitHub-website.
 - v2 gearchiveerd, v3.0 en v3.1 gebouwd, getekend en op GitHub.
 - Alle oefeningen volledig stembegeleid, doel-uitleg en herinnering, hands-free gesprek, v2-vormgeving.
 
-**Nog te testen op een echte telefoon** (in de buildomgeving draait geen emulator)
+**iPhone-web-app online** op https://dr-lotte.netlify.app (Netlify-project `dr-lotte`, publiek
+toegankelijk; handmatig gepubliceerd vanuit `web/dist`).
+
+**Nog te testen op een echte iPhone** (hier draait alleen Chromium, geen Safari/WebKit)
+- Geluid na de eerste tik, ook met de stil-schakelaar aan.
+- Gesprek met microfoon in de beginscherm-app, en het nagesprek dat na een oefening vanzelf start.
+- Scherm blijft aan tijdens een lange zit (Anapana 20 min).
+
+**Nog te testen op een echte Android-telefoon** (in de buildomgeving draait geen emulator)
 - Afspelen van de clips en het ademritme op het gehoor.
 - Doorlopen van een sessie bij vergrendeld scherm (10 minuten).
 - Overgang gesprek → oefening → nagesprek, en het live gesprek met Lotte.
 
 **Aandachtspunten**
+- De web-app is openbaar; de agent-ID staat in de JavaScript. Zonder authenticatie op de agent kan
+  iedereen met dat adres gesprekken starten op jouw tegoed (begrensd tot 50 per dag).
 - Repository is publiek: code en agent-ID's zijn zichtbaar, en de agents hebben geen authenticatie.
   Iedereen met de ID's kan gesprekken starten op jouw tegoed (begrensd tot 50 per dag per agent).
   Op privé zetten kan via Settings → Danger Zone → Change visibility.

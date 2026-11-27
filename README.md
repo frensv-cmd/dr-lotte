@@ -1,6 +1,6 @@
 # Dr. Lotte 3.1
 
-Ademhalings- en meditatie-app voor Android, opvolger van **Rustpunt 2.0**.
+Ademhalings- en meditatie-app voor Android en iPhone, opvolger van **Rustpunt 2.0**.
 
 ## Nieuw in 3.1
 
@@ -24,6 +24,36 @@ Ademhalings- en meditatie-app voor Android, opvolger van **Rustpunt 2.0**.
 Download de APK van de laatste release (of uit `releases/`) op je Android-toestel en sta
 "installeren uit onbekende bronnen" toe. Versie 3.1 installeert als update over 3.0; Rustpunt 2.0
 (`be.rustpunt`) blijft daarnaast bestaan.
+
+## iPhone
+
+Dr. Lotte draait op de iPhone als web-app: **https://dr-lotte.netlify.app**
+
+1. Open het adres in **Safari**.
+2. Tik op **Deel** en kies **Zet op beginscherm**. Dr. Lotte opent dan als een app, schermvullend.
+3. Geef de microfoon toestemming bij het eerste gesprek.
+
+Zelfde stem, clips, oefeningen, doel-uitleg en agent als op Android. De broncode staat in `web/`
+(Preact + TypeScript + Vite) en leest de gedeelde inhoud rechtstreeks uit `app/src/main/assets`.
+Verschillen met Android, door wat iOS een web-app toestaat:
+
+- Bij openen is één tik nodig voor geluid en microfoon (iOS-regel). Daarna gaat alles met de stem.
+- Tijdens een oefening blijft het scherm aan en donker; vergrendelen pauzeert de oefening
+  (één tik om verder te gaan).
+- De dagelijkse herinnering gaat via een agenda-afspraak (`.ics`) in plaats van een melding.
+- Gegevens staan alleen in die app op die iPhone; in Instellingen kan je een kopie bewaren en terugzetten.
+- Het app-icoon geldt zoals gekozen op het moment van "Zet op beginscherm".
+
+```bash
+cd web
+npm install
+npm test               # 10 tests, dezelfde als SequencerTest op Android
+npm run build          # dist/ (kopieert eerst de clips en JSON uit app/src/main/assets)
+node scripts/e2e.mjs   # Chromium met iPhone-emulatie; --live voert ook een echt gesprek met de agent
+```
+
+Publiceren: `web/dist` naar Netlify-project `dr-lotte`. Voor automatisch publiceren bij elke push:
+koppel de repo in Netlify met basismap `web` (de build gebruikt `web/netlify.toml`).
 
 ## Wat zit erin
 
@@ -84,6 +114,8 @@ Bewaar die keystore goed: zonder dezelfde sleutel kan een latere 3.x de geïnsta
 | versionCode / Name | 2 / 2.0.0 | 3 / 3.0.0 → 4 / 3.1.0 |
 | APK | `releases/rustpunt-v2.0.apk` | `releases/dr-lotte-v3.0.apk`, `releases/dr-lotte-v3.1.apk` |
 | Git-tag | `v2.0.0` | `v3.0.0`, `v3.1.0` |
+
+iPhone: web-app 3.1.0 (`web/`), op https://dr-lotte.netlify.app.
 
 Gegevens uit Rustpunt 2.0 worden niet overgenomen: elke Android-app heeft een eigen afgeschermde
 opslag, en v2 heeft geen exportfunctie. Zie `docs/rustpunt-v2-inventaris.md`.

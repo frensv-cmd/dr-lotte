@@ -1,0 +1,176 @@
+# Dr. Lotte – functionaliteit, structuur en status
+
+*Stand van zaken: 27 november 2026 · versie 3.1.0*
+
+## In het kort
+
+| | |
+|---|---|
+| App | Dr. Lotte, Android (Kotlin, Jetpack Compose) |
+| Versie | 3.1.0 (versionCode 4) |
+| applicationId | `nl.drlotte.app` (installeert naast Rustpunt 2.0, `be.rustpunt`) |
+| SDK | minSdk 26 · targetSdk 35 · compileSdk 36 |
+| Repository | https://github.com/frensv-cmd/dr-lotte (op het moment van schrijven **publiek**) |
+| Voorganger | Rustpunt 2.0. Die broncode was niet beschikbaar; v3 is nieuw gebouwd op basis van de v2-APK |
+
+Dr. Lotte is een ademhalings- en meditatiecoach die je met je ogen dicht kan gebruiken: je praat met
+Lotte, zij kiest samen met jou een oefening, begeleidt die volledig met haar stem en praat daarna kort na.
+
+> Dr. Lotte is een digitale coach voor ademhalings- en aandachtsoefeningen en vervangt geen medisch advies.
+
+---
+
+## Functionaliteit
+
+### Gesprek met Dr. Lotte
+- Realtime spraakgesprek via ElevenLabs Conversational AI (WebSocket), of typen in plaats van spreken.
+- Opent automatisch bij het starten van de app (uit te zetten in Instellingen).
+- Lotte kan zelf een oefening starten (`start_guided_session`); de app wacht tot haar zin af is,
+  start de stembegeleiding en brengt je daarna terug voor een kort nagesprek (uit te zetten).
+- Lotte noteert je stemming in het dagboek (`log_mood`).
+- Zonder koptelefoon en zonder echo-onderdrukking gaat de microfoon even stil terwijl Lotte spreekt.
+- Context die de app meestuurt: naam, dagdeel, recente stemming, dagen geoefend, laatste oefening,
+  per oefening het aantal afgeronde sessies, en waar het gesprek vandaan komt.
+
+### Stembegeleide oefeningen (16)
+Elke oefening draait als voorgrondservice met wake lock, dus ze loopt door als het scherm vergrendelt.
+Tijdens het oefenen is het scherm donker met alleen een voortgangsring en Pauzeren/Stoppen; ook via de melding.
+
+| Categorie | Oefeningen (id) | Begeleiding |
+|---|---|---|
+| Ademhaling | `box`, `relax_478`, `coherent`, `physiological_sigh`, `extended_exhale` | Aanwijzing op elke fasewissel ("Adem in", "Houd vast", "Langzaam uit"…), aanmoediging, "nog twee keer" / "laatste keer". Aantal ademhalingen instelbaar (3–15). Ademcirkel beweegt synchroon mee. Ook "zonder stem" (alleen cirkel) mogelijk. |
+| Korte oefeningen | `breathing_space`, `stop`, `body_scan`, `grounding_54321`, `rain`, `self_compassion_break`, `loving_kindness` | Gesproken stappen met vaste stiltes ertussen. |
+| Stilte | `silent_timer` | Inleiding, 1–30 minuten stilte, zachte klank, afronding. |
+| Vipassana & Anapana | `anapana_mini_10`, `anapana_deep_20`, `metta_closing_10` | Volgens `exercises_vipassana.json` (traditie S.N. Goenka / VRI): alleen natuurlijke adem, geen muziek, geen externe audio. |
+
+- **Doel van de oefening:** bij de eerste sessie legt Lotte uit waarom je de oefening doet; na elke vijf
+  afgeronde sessies (bij de 6e, 11e, …) volgt een korte herinnering.
+- Volgorde per sessie: welkom → (doel / herinnering) → oefening met stiltes → afronding.
+
+### Overige schermen
+- **Vandaag:** begroeting, "Praat met Dr. Lotte", voorstel per dagdeel, weekoverzicht, check-in.
+- **Oefenen:** alle ademhalings-, korte en stilte-oefeningen.
+- **Vipassana:** de drie sessies, banner "Eerste keer Anapana? Laat Dr. Lotte het uitleggen", bronvermelding VRI.
+- **Dagboek:** stemmings-check-ins (score 1–10, gevoel, notitie), grafiek, geoefende sessies.
+- **Instellingen:** naam, "ogen dicht"-opties, app-icoon (Klassiek / Nacht / Rustig), dagelijkse herinnering,
+  koptelefoon, ElevenLabs agent-ID en optionele API-sleutel.
+- **Dagelijkse herinnering** (WorkManager), alleen als je die dag nog niet geoefend hebt.
+
+### Vormgeving
+- Palet, icoon en lettertype (Nunito) van Rustpunt 2.0, overgenomen uit de v2-APK: crème `#FFF9EC`,
+  marineblauw `#12284C`, koningsblauw `#2D5BE3`, mint `#7FE3C4`, groen `#19B58A`, zon `#FFD04A`.
+- Lichte en donkere modus (nachtblauw `#0B1730`).
+- Lotte-avatar: het gezichtje uit het v2-icoon.
+- Drie kiesbare launcher-iconen via activity-aliases.
+
+---
+
+## Structuur
+
+```
+dr-lotte/
+├── README.md                     Overzicht, bouwen, versies
+├── docs/
+│   ├── STATUS.md                 Dit document
+│   ├── handover_dr_lotte_v3_0.md Oorspronkelijke opdracht v3.0
+│   └── rustpunt-v2-inventaris.md Wat er uit de v2-APK en v2-agent gehaald is
+├── releases/                     rustpunt-v2.0.apk, dr-lotte-v3.0.apk, dr-lotte-v3.1.apk
+├── tools/voice_lines.py          Bron van alle gesproken teksten (genereert voice_lines.json)
+└── app/src/
+    ├── main/
+    │   ├── AndroidManifest.xml   Activity + 3 launcher-aliases, SessionService (mediaPlayback)
+    │   ├── assets/
+    │   │   ├── exercises_vipassana.json   Vipassana & Anapana (schema uit de handover)
+    │   │   ├── voice_lines.json           Alle teksten + stiltes per stap
+    │   │   └── audio/                     119 clips (<key>.mp3, 64 kbps mono, 9,4 MB)
+    │   ├── java/nl/drlotte/app/
+    │   │   ├── MainActivity.kt   Navigatie, auto-gesprek bij start
+    │   │   ├── DrLotteApp.kt     Meldingskanalen, herinnering
+    │   │   ├── AppIcons.kt       Iconenkeuze
+    │   │   ├── content/          Breathing, Guided, Vipassana, Programs (catalogus + scriptbouwer), Suggestions
+    │   │   ├── data/             AppData (model), Store (drlotte.json)
+    │   │   ├── session/          Sequencer (tijdlijn), SessionService (voorgrond + wake lock),
+    │   │   │                     SessionController, ClipPlayer (clips, klank, TTS-terugval)
+    │   │   ├── voice/            LotteConversation (ElevenLabs WebSocket + tools), Audio (mic, speler, klank)
+    │   │   ├── reminder/         Dagelijkse herinnering
+    │   │   └── ui/               theme, components (LotteFace, ademcirkel…), screens, Screen (routes)
+    │   └── res/                  Iconen (classic/night/calm), Nunito, kleuren licht/donker, strings
+    └── test/                     SequencerTest (10), ScreenshotTest (13, Robolectric)
+```
+
+Niet in git (staan in `.gitignore`): `dr-lotte-release.jks`, `keystore.properties`, `local.properties`.
+
+### Gegevensopslag (`drlotte.json`, app-privé)
+naam, onboarding, stemmingen, oefensessies (id, titel, duur, afgerond), herinnering aan/uur, agent-ID,
+API-sleutel, koptelefoon, auto-gesprek, auto-nagesprek, gekozen icoon. Gegevens uit Rustpunt 2.0 worden
+niet overgenomen (andere app-sandbox, v2 heeft geen export).
+
+---
+
+## ElevenLabs
+
+| | Dr. Lotte v3 | Rustpunt – Lotte (v2) |
+|---|---|---|
+| Agent-ID | `agent_7401m8cjtjfye7z85jfzvmekh0ck` | `agent_5501m4gtzj09f6t8p4c8yfcf2748` |
+| Gebruikt door | Dr. Lotte 3.x | Rustpunt 2.0 |
+| LLM / stem | claude-haiku-4-5 / "Cristina" (`okbmjAK8NioUeD7rgItA`) | idem |
+| Tools | `start_guided_session`, `log_mood`, `end_call`, `skip_turn` | v2-tools, ongewijzigd |
+| Authenticatie | uit | uit |
+| Limieten | 3 gelijktijdig, 50 gesprekken per dag | idem |
+
+- Systeemprompt v3: handover-prompt + disclaimer + "alleen verbaal contact" + lijst van startbare oefeningen.
+- Clips: 18 (Vipassana, v3.0) + 101 (v3.1), model `eleven_v4`, stem Cristina. Verbruik ongeveer
+  2.900 + 12.100 tekens van het maandtegoed.
+- De visuele v2-tools zijn van de v3-agent gehaald; in de 3.0-app kan Lotte daardoor geen oefeningen
+  meer op het scherm starten (gesprekken werken wel).
+
+---
+
+## Bouwen en testen
+
+```bash
+./gradlew testDebugUnitTest assembleRelease
+```
+
+- Vereist JDK 17+ en Android SDK 36; release-signing via `keystore.properties` (zie README).
+- Robolectric-schermafdrukken offline: zet `ROBOLECTRIC_DEPS_DIR` naar een map met het android-all-jar.
+- Laatste run: 23/23 tests geslaagd (tijdlijn, ademritme met echte cliplengtes, doelregel, clipdekking,
+  13 schermafdrukken in licht en donker).
+
+---
+
+## Versies en GitHub
+
+| Versie | Commit | Tag lokaal | Op GitHub |
+|---|---|---|---|
+| Rustpunt 2.0 (archief) | `2744c9d` | `v2.0.0` | branch `release/v2.0`; tag ontbreekt nog |
+| Dr. Lotte 3.0.0 | `ff76ecb` | `v3.0.0` | tag ontbreekt nog |
+| Dr. Lotte 3.1.0 | `c1b6f5e` | `v3.1.0` | release `v3.1.0` met APK, tag op `9a73a98` (zelfde app, alleen README nadien gewijzigd) |
+
+Commits gebruiken het GitHub-noreply-adres. Tags en releases kunnen vanuit de cloudsessie niet
+gemaakt worden; dat gaat via de GitHub-website.
+
+---
+
+## Status en openstaande punten
+
+**Klaar**
+- v2 gearchiveerd, v3.0 en v3.1 gebouwd, getekend en op GitHub.
+- Alle oefeningen volledig stembegeleid, doel-uitleg en herinnering, hands-free gesprek, v2-vormgeving.
+
+**Nog te testen op een echte telefoon** (in de buildomgeving draait geen emulator)
+- Afspelen van de clips en het ademritme op het gehoor.
+- Doorlopen van een sessie bij vergrendeld scherm (10 minuten).
+- Overgang gesprek → oefening → nagesprek, en het live gesprek met Lotte.
+
+**Aandachtspunten**
+- Repository is publiek: code en agent-ID's zijn zichtbaar, en de agents hebben geen authenticatie.
+  Iedereen met de ID's kan gesprekken starten op jouw tegoed (begrensd tot 50 per dag per agent).
+  Op privé zetten kan via Settings → Danger Zone → Change visibility.
+- Tags `v2.0.0` en `v3.0.0` staan nog niet op GitHub.
+- De signing key (`dr-lotte-release.jks` + `keystore.properties`) zit niet in git; zonder die sleutel
+  kan een latere versie de geïnstalleerde app niet bijwerken. Bewaar hem goed.
+- De schermindeling van Rustpunt 2.0 is benaderd; palet, icoon en lettertype zijn exact.
+- Was het scherm vergrendeld tijdens een door Lotte gestarte oefening, dan begint het nagesprek pas na ontgrendelen.
+- Tijdens een gesprek blijft het scherm aan (de microfoon werkt niet als de app op de achtergrond staat).
+- Stap 1 van 5-4-3-2-1 vraagt bewust om de ogen even te openen.

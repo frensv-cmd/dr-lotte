@@ -7,8 +7,8 @@ export const DISCLAIMER = 'Dr. Lotte is een digitale coach voor ademhalings- en 
 export const Disclaimer = ({ class: cls = '' }: { class?: string }) => <p class={`disclaimer ${cls}`}>{DISCLAIMER}</p>
 
 /**
- * Dr. Lotte's face from the Rustpunt 2.0 icon: a mint circle with closed eyes and a smile.
- * [breath] 0..1 lets it grow gently; [talking] opens the smile a little.
+ * Dr. Lotte's face from the Rustpunt 2.0 icon: a mint circle with a smile. Her eyes are closed
+ * while she is quiet and open while she speaks ([talking]). [breath] 0..1 lets her grow gently.
  */
 export function LotteFace({ size, breath = 0, talking = false, sun = false }: { size: number; breath?: number; talking?: boolean; sun?: boolean }) {
   const s = 100, c = 50
@@ -23,8 +23,14 @@ export function LotteFace({ size, breath = 0, talking = false, sun = false }: { 
       {sun && <circle cx={c + s * 0.3} cy={c - s * 0.32} r={s * 0.12} fill="#FFD04A" />}
       <circle cx={c} cy={c} r={r * 1.18} fill="#7FE3C4" fill-opacity="0.25" />
       <circle cx={c} cy={c} r={r} fill="#7FE3C4" />
-      <path d={eye(c - r * 0.3)} {...stroke} />
-      <path d={eye(c + r * 0.3)} {...stroke} />
+      {sun && <circle cx={c - s * 0.37} cy={c + s * 0.35} r={s * 0.045} fill="#2D5BE3" />}
+      {talking ? <>
+        <circle cx={c - r * 0.3} cy={eyeY + r * 0.02} r={r * 0.075} fill="#12284C" />
+        <circle cx={c + r * 0.3} cy={eyeY + r * 0.02} r={r * 0.075} fill="#12284C" />
+      </> : <>
+        <path d={eye(c - r * 0.3)} {...stroke} />
+        <path d={eye(c + r * 0.3)} {...stroke} />
+      </>}
       <path d={`M${c - r * 0.18},${my} Q${c},${my + open} ${c + r * 0.18},${my}`} {...stroke} />
     </svg>
   )

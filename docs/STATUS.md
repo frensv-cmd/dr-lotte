@@ -1,13 +1,13 @@
 # Dr. Lotte – functionaliteit, structuur en status
 
-*Stand van zaken: 27 november 2026 · versie 3.1.0*
+*Stand van zaken: 27 november 2026 · versie 3.1.1*
 
 ## In het kort
 
 | | |
 |---|---|
 | App | Dr. Lotte, Android (Kotlin, Jetpack Compose) en iPhone (web-app, Preact + TypeScript) |
-| Versie | 3.1.0 (versionCode 4) |
+| Versie | 3.1.1 (versionCode 5) |
 | applicationId | `nl.drlotte.app` (installeert naast Rustpunt 2.0, `be.rustpunt`) |
 | SDK | minSdk 26 · targetSdk 35 · compileSdk 36 |
 | iPhone | https://dr-lotte.netlify.app (Safari › Deel › Zet op beginscherm) |
@@ -89,7 +89,7 @@ dr-lotte/
 │   ├── STATUS.md                 Dit document
 │   ├── handover_dr_lotte_v3_0.md Oorspronkelijke opdracht v3.0
 │   └── rustpunt-v2-inventaris.md Wat er uit de v2-APK en v2-agent gehaald is
-├── releases/                     rustpunt-v2.0.apk, dr-lotte-v3.0.apk, dr-lotte-v3.1.apk
+├── releases/                     rustpunt-v2.0.apk, dr-lotte-v3.0.apk, dr-lotte-v3.1.apk, dr-lotte-v3.1.1.apk
 ├── tools/voice_lines.py          Bron van alle gesproken teksten (genereert voice_lines.json)
 ├── web/                          iPhone-web-app (Preact + TypeScript + Vite)
 │   ├── scripts/                  sync-assets (clips/JSON uit app/), make-icons, e2e (Playwright)
@@ -183,6 +183,7 @@ cd web && npm install && npm test && npm run build && node scripts/e2e.mjs
 | Rustpunt 2.0 (archief) | `2744c9d` | `v2.0.0` | branch `release/v2.0`; tag ontbreekt nog |
 | Dr. Lotte 3.0.0 | `ff76ecb` | `v3.0.0` | tag ontbreekt nog |
 | Dr. Lotte 3.1.0 | `c1b6f5e` | `v3.1.0` | release `v3.1.0` met APK, tag op `9a73a98` (zelfde app, alleen README nadien gewijzigd) |
+| Dr. Lotte 3.1.1 | zie `git log` | — | nog geen tag of release; APK in `releases/` |
 
 Commits gebruiken het GitHub-noreply-adres. Tags en releases kunnen vanuit de cloudsessie niet
 gemaakt worden; dat gaat via de GitHub-website.

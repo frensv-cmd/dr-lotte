@@ -112,11 +112,13 @@ Bewaar die keystore goed: zonder dezelfde sleutel kan een latere 3.x de geïnsta
 | | Rustpunt 2.0 | Dr. Lotte 3.0 |
 |---|---|---|
 | applicationId | `be.rustpunt` | `nl.drlotte.app` (naast elkaar installeerbaar) |
-| versionCode / Name | 2 / 2.0.0 | 3 / 3.0.0 → 4 / 3.1.0 |
-| APK | `releases/rustpunt-v2.0.apk` | `releases/dr-lotte-v3.0.apk`, `releases/dr-lotte-v3.1.apk` |
-| Git-tag | `v2.0.0` | `v3.0.0`, `v3.1.0` |
+| versionCode / Name | 2 / 2.0.0 | 3 / 3.0.0 → 4 / 3.1.0 → 5 / 3.1.1 |
+| APK | `releases/rustpunt-v2.0.apk` | `releases/dr-lotte-v3.0.apk`, `releases/dr-lotte-v3.1.apk`, `releases/dr-lotte-v3.1.1.apk` |
+| Git-tag | `v2.0.0` | `v3.0.0`, `v3.1.0`, `v3.1.1` |
 
-iPhone: web-app 3.1.0 (`web/`), op https://dr-lotte.netlify.app.
+3.1.1: Lotte's ogen gaan open terwijl ze spreekt (zoals in Rustpunt 2.0), en stemregie-tags zoals "[warm]" verschijnen niet meer in de gesprekstekst.
+
+iPhone: web-app 3.1.1 (`web/`), op https://dr-lotte.netlify.app.
 
 Gegevens uit Rustpunt 2.0 worden niet overgenomen: elke Android-app heeft een eigen afgeschermde
 opslag, en v2 heeft geen exportfunctie. Zie `docs/rustpunt-v2-inventaris.md`.

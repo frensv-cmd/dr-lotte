@@ -4,6 +4,7 @@ import { timeOfDay } from '../content/suggestions'
 import { addMood, daysPracticedLast7, getData } from '../data/store'
 import { audioContext, setAudioSession } from '../session/audio'
 import { keepAwake, releaseAwake } from '../session/wake'
+import { stripVoiceTags } from './text'
 
 /**
  * Port of voice/LotteConversation.kt: real-time conversation with Dr. Lotte on ElevenLabs
@@ -122,7 +123,7 @@ export class LotteConversation {
         const fixed = m.agent_response_correction_event?.corrected_agent_response
         if (fixed) {
           const lines = [...this.state.lines]
-          for (let i = lines.length - 1; i >= 0; i--) if (lines[i].fromLotte) { lines[i] = { fromLotte: true, text: fixed }; break }
+          for (let i = lines.length - 1; i >= 0; i--) if (lines[i].fromLotte) { lines[i] = { fromLotte: true, text: stripVoiceTags(fixed) }; break }
           this.set({ lines })
         }
         break
@@ -289,7 +290,10 @@ export class LotteConversation {
     }, 120)
   }
 
-  private say(fromLotte: boolean, text: string) { this.set({ lines: [...this.state.lines, { fromLotte, text }] }) }
+  private say(fromLotte: boolean, text: string) {
+    const shown = fromLotte ? stripVoiceTags(text) : text
+    if (shown) this.set({ lines: [...this.state.lines, { fromLotte, text: shown }] })
+  }
 
   private fail(error: string) { this.set({ status: 'ERROR', error }); this.shutdown() }
   private end() { this.set({ status: 'ENDED' }); this.shutdown() }

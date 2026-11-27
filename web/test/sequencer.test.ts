@@ -117,3 +117,12 @@ describe('sequencer', () => {
     expect(programs.length).toBe(patterns.length + guided.length + 1 + vipassana.exercises.length)
   })
 })
+
+import { stripVoiceTags } from '../src/voice/text'
+
+describe('conversation text', () => {
+  it('hides voice direction tags from what is shown on screen', () => {
+    expect(stripVoiceTags('[warm] Goed idee. [softly] Ik begeleid je nu.')).toBe('Goed idee. Ik begeleid je nu.')
+    expect(stripVoiceTags('Gewoon een zin.')).toBe('Gewoon een zin.')
+  })
+})

@@ -58,8 +58,8 @@ fun DisclaimerFooter(modifier: Modifier = Modifier, color: Color = Muted) {
 }
 
 /**
- * Dr. Lotte's face from the Rustpunt 2.0 icon: a mint circle with closed eyes and a smile.
- * [breath] 0..1 lets it grow gently; [talking] opens the smile a little.
+ * Dr. Lotte's face from the Rustpunt 2.0 icon: a mint circle with a smile. Her eyes are closed
+ * while she is quiet and open while she speaks ([talking]). [breath] 0..1 lets her grow gently.
  */
 @Composable
 fun LotteFace(size: Dp, modifier: Modifier = Modifier, breath: Float = 0f, talking: Boolean = false, withSun: Boolean = false) {
@@ -75,8 +75,14 @@ fun LotteFace(size: Dp, modifier: Modifier = Modifier, breath: Float = 0f, talki
         fun eye(cx: Float) = Path().apply {
             moveTo(cx - r * 0.14f, eyeY); quadraticTo(cx, eyeY + r * 0.16f, cx + r * 0.14f, eyeY)
         }
-        drawPath(eye(c.x - r * 0.30f), V2.Navy, style = stroke)
-        drawPath(eye(c.x + r * 0.30f), V2.Navy, style = stroke)
+        if (withSun) drawCircle(V2.Blue, radius = s * 0.045f, center = Offset(c.x - s * 0.37f, c.y + s * 0.35f))
+        if (talking) {
+            drawCircle(V2.Navy, radius = r * 0.075f, center = Offset(c.x - r * 0.30f, eyeY + r * 0.02f))
+            drawCircle(V2.Navy, radius = r * 0.075f, center = Offset(c.x + r * 0.30f, eyeY + r * 0.02f))
+        } else {
+            drawPath(eye(c.x - r * 0.30f), V2.Navy, style = stroke)
+            drawPath(eye(c.x + r * 0.30f), V2.Navy, style = stroke)
+        }
         val my = c.y + r * 0.28f
         val open = if (talking) r * 0.22f else r * 0.16f
         drawPath(Path().apply { moveTo(c.x - r * 0.18f, my); quadraticTo(c.x, my + open, c.x + r * 0.18f, my) }, V2.Navy, style = stroke)

@@ -178,7 +178,7 @@ class LotteConversation(
             "agent_response_correction" -> m.obj("agent_response_correction_event")?.str("corrected_agent_response")?.let { fixed ->
                 _state.update { s ->
                     val i = s.lines.indexOfLast { it.fromLotte }
-                    if (i < 0) s else s.copy(lines = s.lines.toMutableList().also { it[i] = Line(true, fixed) })
+                    if (i < 0) s else s.copy(lines = s.lines.toMutableList().also { it[i] = Line(true, stripVoiceTags(fixed)) })
                 }
             }
             "user_transcript" -> m.obj("user_transcription_event")?.str("user_transcript")?.takeIf { it.isNotBlank() }?.let { say(false, it) }
@@ -331,7 +331,10 @@ class LotteConversation(
         }
     }
 
-    private fun say(fromLotte: Boolean, text: String) = _state.update { it.copy(lines = it.lines + Line(fromLotte, text)) }
+    private fun say(fromLotte: Boolean, text: String) {
+        val shown = if (fromLotte) stripVoiceTags(text) else text
+        if (shown.isNotEmpty()) _state.update { it.copy(lines = it.lines + Line(fromLotte, shown)) }
+    }
 
     private fun fail(msg: String) {
         _state.update { it.copy(status = Talk.ERROR, error = msg) }
@@ -361,3 +364,7 @@ class LotteConversation(
     private fun JsonObject.str(k: String) = this[k]?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }
     private fun JsonObject.obj(k: String) = this[k]?.let { runCatching { it.jsonObject }.getOrNull() }
 }
+
+/** Voice direction tags such as "[warm]" or "[softly]" are for the voice, not for the screen. */
+fun stripVoiceTags(text: String): String =
+    text.replace(Regex("""\[[^\]\n]{1,40}]\s*"""), "").replace(Regex("[ \t]+\n"), "\n").trim()

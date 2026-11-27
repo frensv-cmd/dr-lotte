@@ -21,7 +21,7 @@ export function OnboardingScreen() {
   const [name, setName] = useState('')
   return (
     <div class="screen">
-      <div class="scroll wrap" style={{ justifyContent: 'center', padding: 24 }}>
+      <div class="scroll wrap" style={{ justifyContent: 'safe center', padding: 24 }}>
         <LotteFace size={96} sun />
         <h1>Dag, ik ben Dr. Lotte</h1>
         <p class="muted" style={{ fontSize: 17 }}>

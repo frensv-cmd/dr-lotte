@@ -42,7 +42,7 @@ export function ConversationScreen({ entry, nav }: { entry: EntryPoint; nav: Nav
 
   if (mode === 'ask') {
     return (
-      <div class="screen"><div class="scroll wrap" style={{ justifyContent: 'center', padding: 24 }}>
+      <div class="screen"><div class="scroll wrap" style={{ justifyContent: 'safe center', padding: 24 }}>
         <LotteFace size={96} sun />
         <h1>Gesprek met Dr. Lotte</h1>
         <p class="muted">Om met Dr. Lotte te praten heeft de app je microfoon nodig. Daarna gaat alles met je stem: je mag je ogen sluiten.</p>
@@ -61,7 +61,7 @@ export function ConversationScreen({ entry, nav }: { entry: EntryPoint; nav: Nav
   const status: Talk = st?.status ?? 'CONNECTING'
   const live = status === 'LISTENING' || status === 'SPEAKING'
   return (
-    <div class="screen" style={{ height: '100dvh' }}>
+    <div class="screen">
       <div class="topbar">
         <h2>Dr. Lotte</h2>
         <button class="btn text" onClick={() => { convo?.stop(); nav.pop() }}>Gesprek beëindigen</button>

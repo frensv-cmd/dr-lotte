@@ -147,7 +147,7 @@ export function BreathingScreen({ id, nav }: { id: string; nav: Nav }) {
   return (
     <div class="screen">
       <BackBar title={`${p.title} · zonder stem`} onBack={() => nav.pop()} />
-      <div class="scroll" style={{ alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+      <div class="scroll" style={{ alignItems: 'center', justifyContent: 'safe center', textAlign: 'center' }}>
         <div class="wrap col" style={{ alignItems: 'center', gap: 16 }}>
           {done ? <>
             <h2>Klaar. Neem nog even de tijd om na te voelen.</h2>

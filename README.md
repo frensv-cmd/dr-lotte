@@ -2,6 +2,8 @@
 
 Ademhalings- en meditatie-app voor Android en iPhone, opvolger van **Rustpunt 2.0**.
 
+Nieuw in dit project? Begin bij [`LEESMIJ.md`](LEESMIJ.md).
+
 ## Nieuw in 3.1
 
 - **Ogen dicht, alleen stem.** Dr. Lotte begeleidt élke oefening met haar stem: de vijf ademritmes

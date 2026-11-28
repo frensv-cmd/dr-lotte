@@ -197,7 +197,8 @@ gemaakt worden; dat gaat via de GitHub-website.
 - Alle oefeningen volledig stembegeleid, doel-uitleg en herinnering, hands-free gesprek, v2-vormgeving.
 
 **iPhone-web-app online** op https://dr-lotte.netlify.app (Netlify-project `dr-lotte`, publiek
-toegankelijk; handmatig gepubliceerd vanuit `web/dist`).
+toegankelijk; gekoppeld aan deze repo, elke push naar `main` die `web/` of de gedeelde inhoud raakt wordt
+automatisch gepubliceerd).
 
 **Nog te testen op een echte iPhone** (hier draait alleen Chromium, geen Safari/WebKit)
 - Geluid na de eerste tik, ook met de stil-schakelaar aan.

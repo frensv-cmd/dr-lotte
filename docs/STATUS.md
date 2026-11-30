@@ -202,7 +202,7 @@ cd web && npm install && npm test && npm run build && node scripts/e2e.mjs
 | Dr. Lotte 3.0.0 | `ff76ecb` | `v3.0.0` | tag ontbreekt nog |
 | Dr. Lotte 3.1.0 | `c1b6f5e` | `v3.1.0` | release `v3.1.0` met APK, tag op `9a73a98` (zelfde app, alleen README nadien gewijzigd) |
 | Dr. Lotte 3.1.1 | `d87c600` | — | nog geen tag of release; APK in `releases/` |
-| Dr. Lotte 3.2.0 | zie tag | `v3.2.0` | tag gepusht (zie hieronder); APK `releases/dr-lotte-v3.2.0.apk`, nog geen GitHub-release |
+| Dr. Lotte 3.2.0 | `4ba9988` | `v3.2.0` | tag nog niet op GitHub (push van tags geweigerd vanuit de cloudsessie); APK in `releases/` |
 
 Commits gebruiken het GitHub-noreply-adres. Tags en releases kunnen vanuit de cloudsessie niet
 gemaakt worden; dat gaat via de GitHub-website.

@@ -1,13 +1,13 @@
 # Dr. Lotte – functionaliteit, structuur en status
 
-*Stand van zaken: 27 november 2026 · versie 3.1.1*
+*Stand van zaken: 30 november 2026 · versie 3.2.0*
 
 ## In het kort
 
 | | |
 |---|---|
 | App | Dr. Lotte, Android (Kotlin, Jetpack Compose) en iPhone (web-app, Preact + TypeScript) |
-| Versie | 3.1.1 (versionCode 5) |
+| Versie | 3.2.0 (versionCode 6) · APK `releases/dr-lotte-v3.2.0.apk` |
 | applicationId | `nl.drlotte.app` (installeert naast Rustpunt 2.0, `be.rustpunt`) |
 | SDK | minSdk 26 · targetSdk 35 · compileSdk 36 |
 | iPhone | https://dr-lotte.netlify.app (Safari › Deel › Zet op beginscherm) |
@@ -29,7 +29,7 @@ Lotte, zij kiest samen met jou een oefening, begeleidt die volledig met haar ste
 - Lotte kan zelf een oefening starten (`start_guided_session`); de app wacht tot haar zin af is,
   start de stembegeleiding en brengt je daarna terug voor een kort nagesprek (uit te zetten).
 - Lotte noteert je stemming in het dagboek (`log_mood`), pas nadat je zelf iets zei.
-- Sessiegeheugen (na 3.1.1, nog niet in een APK): na elk gesprek en elke afgeronde oefening bewaart het
+- Sessiegeheugen (sinds 3.2.0): na elk gesprek en elke afgeronde oefening bewaart het
   toestel één samenvatting van hoogstens 250 tekens onder `last_session_summary` (Android:
   SharedPreferences `drlotte_memory`; web: `localStorage`). Inhoud: datum en dagdeel, de oefening en de
   laatste 2 à 3 zinnen van de gebruiker die iets zeggen. Het volgende gesprek krijgt die mee als
@@ -96,9 +96,10 @@ dr-lotte/
 ├── README.md                     Overzicht, bouwen, versies
 ├── docs/
 │   ├── STATUS.md                 Dit document
+│   ├── elevenlabs-agent.md       Live prompt, placeholders en tool-omschrijving van de agent
 │   ├── handover_dr_lotte_v3_0.md Oorspronkelijke opdracht v3.0
 │   └── rustpunt-v2-inventaris.md Wat er uit de v2-APK en v2-agent gehaald is
-├── releases/                     rustpunt-v2.0.apk, dr-lotte-v3.0.apk, dr-lotte-v3.1.apk, dr-lotte-v3.1.1.apk
+├── releases/                     rustpunt-v2.0.apk, dr-lotte-v3.0.apk, -v3.1.apk, -v3.1.1.apk, -v3.2.0.apk
 ├── tools/voice_lines.py          Bron van alle gesproken teksten (genereert voice_lines.json)
 ├── web/                          iPhone-web-app (Preact + TypeScript + Vite)
 │   ├── scripts/                  sync-assets (clips/JSON uit app/), make-icons, e2e (Playwright)
@@ -173,8 +174,9 @@ niet overgenomen (andere app-sandbox, v2 heeft geen export).
 
 - Vereist JDK 17+ en Android SDK 36; release-signing via `keystore.properties` (zie README).
 - Robolectric-schermafdrukken offline: zet `ROBOLECTRIC_DEPS_DIR` naar een map met het android-all-jar.
-- Laatste run: 30/30 tests geslaagd (tijdlijn, ademritme met echte cliplengtes, doelregel, clipdekking,
-  13 schermafdrukken in licht en donker, 7 voor het sessiegeheugen in Robolectric).
+- Laatste run (3.2.0): 31/31 tests geslaagd (tijdlijn, ademritme met echte cliplengtes, doelregel, clipdekking,
+  13 schermafdrukken in licht en donker, 8 voor het sessiegeheugen in Robolectric, waaronder een
+  controle dat elke `{{variabele}}` uit de live prompt in `docs/elevenlabs-agent.md` wordt meegestuurd).
 
 iPhone:
 
@@ -182,7 +184,7 @@ iPhone:
 cd web && npm install && npm test && npm run build && node scripts/e2e.mjs
 ```
 
-- 18/18 unittests (zelfde controles als Android, waarvan 7 voor het sessiegeheugen).
+- 19/19 unittests (zelfde controles als Android, waarvan 8 voor het sessiegeheugen).
 - End-to-end in Chromium met iPhone-emulatie: alle schermen, een volledige box-ademhaling met echte
   clips (12 aanwijzingen binnen 50 ms op het ritme, intro → doel → oefening → afronding, opgeslagen),
   doelregel bij tweede keer, donkere modus.
@@ -199,7 +201,8 @@ cd web && npm install && npm test && npm run build && node scripts/e2e.mjs
 | Rustpunt 2.0 (archief) | `2744c9d` | `v2.0.0` | branch `release/v2.0`; tag ontbreekt nog |
 | Dr. Lotte 3.0.0 | `ff76ecb` | `v3.0.0` | tag ontbreekt nog |
 | Dr. Lotte 3.1.0 | `c1b6f5e` | `v3.1.0` | release `v3.1.0` met APK, tag op `9a73a98` (zelfde app, alleen README nadien gewijzigd) |
-| Dr. Lotte 3.1.1 | zie `git log` | — | nog geen tag of release; APK in `releases/` |
+| Dr. Lotte 3.1.1 | `d87c600` | — | nog geen tag of release; APK in `releases/` |
+| Dr. Lotte 3.2.0 | zie tag | `v3.2.0` | tag gepusht (zie hieronder); APK `releases/dr-lotte-v3.2.0.apk`, nog geen GitHub-release |
 
 Commits gebruiken het GitHub-noreply-adres. Tags en releases kunnen vanuit de cloudsessie niet
 gemaakt worden; dat gaat via de GitHub-website.
@@ -210,6 +213,12 @@ gemaakt worden; dat gaat via de GitHub-website.
 
 **Klaar**
 - v2 gearchiveerd, v3.0 en v3.1 gebouwd, getekend en op GitHub.
+- 3.2.0 (versionCode 6, 30-11-2026): sessiegeheugen, eigen openingszin van Lotte, naam "Lotte" in plaats van
+  "dr. Lotte". Getekend met dezelfde sleutel als 3.1.1 (certificaat SHA-256 `0cba5d1f…02e2c9`), installeert
+  dus over 3.1.1 heen. 11.332.844 bytes.
+- ElevenLabs-agent live in lijn met 3.2.0: prompt (7051 tekens, gelijk aan `docs/elevenlabs-agent.md`),
+  placeholders `laatste_sessie`, `moment_van_de_dag` en `sessions_done` op `onbekend`, overschrijfbaar
+  welkomstbericht aan. Versie 3.1.1 blijft werken met het vaste welkomstbericht.
 - Alle oefeningen volledig stembegeleid, doel-uitleg en herinnering, hands-free gesprek, v2-vormgeving.
 
 **iPhone-web-app online** op https://dr-lotte.netlify.app (Netlify-project `dr-lotte`, publiek

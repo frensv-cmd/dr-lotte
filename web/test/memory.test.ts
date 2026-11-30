@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   buildSummary, FIRST_SESSION, MAX_SUMMARY, meaningful, memoryVariables, openingTrigger, relativeLabel,
@@ -74,6 +76,16 @@ describe('session memory', () => {
     expect(relativeLabel('28-11-2026 middag · gesprek', now)).toBe('eergisteren')
     expect(relativeLabel('20-11-2026 middag · gesprek', now)).toBe('vorige week')
     expect(memoryVariables(now).laatste_sessie).toBe(FIRST_SESSION)
+  })
+
+  it('sends every {{variable}} the live prompt in docs/elevenlabs-agent.md uses', () => {
+    const doc = readFileSync(join(__dirname, '..', '..', 'docs', 'elevenlabs-agent.md'), 'utf8')
+    const prompt = doc.split('**Agent › System Prompt:**')[1].split('```text\n')[1].split('\n```')[0]
+    const needed = new Set([...prompt.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]))
+    expect([...needed].sort()).toEqual(['days_practiced', 'entry_point', 'laatste_sessie', 'last_exercise', 'moment_van_de_dag', 'recent_mood', 'sessions_done', 'user_name'])
+    const sent = vars(initMessage({ key: 'x' }, false, data, new Date(2026, 10, 30, 9, 0)))
+    expect([...needed].filter((k) => !(k in sent))).toEqual([])
+    expect(sent.sessions_done).toBe('nog geen')
   })
 
   it('asks Lotte to open differently each time, and to introduce herself only the first time', () => {

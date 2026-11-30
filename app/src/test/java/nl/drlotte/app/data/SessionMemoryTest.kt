@@ -16,6 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 import java.util.Calendar
 import kotlin.random.Random
 
@@ -90,6 +91,17 @@ class SessionMemoryTest {
         assertEquals("gisteravond", SessionMemory.relativeLabel("29-11-2026 avond · gesprek", now))
         assertEquals("eergisteren", SessionMemory.relativeLabel("28-11-2026 middag · gesprek", now))
         assertEquals("vorige week", SessionMemory.relativeLabel("20-11-2026 middag · gesprek", now))
+    }
+
+    /** The live agent's prompt is kept in docs/elevenlabs-agent.md: every {{variable}} in it must be sent. */
+    @Test fun sendsEveryVariableThePromptUses() {
+        val doc = listOf(File("../docs/elevenlabs-agent.md"), File("docs/elevenlabs-agent.md")).first { it.exists() }.readText()
+        val prompt = doc.substringAfter("**Agent › System Prompt:**").substringAfter("```text\n").substringBeforeLast("\n```")
+        val needed = Regex("\\{\\{(\\w+)}}").findAll(prompt).map { it.groupValues[1] }.toSet()
+        assertEquals(setOf("laatste_sessie", "moment_van_de_dag", "sessions_done", "user_name", "recent_mood", "days_practiced", "last_exercise", "entry_point"), needed)
+        val sent = vars(home, false, at(30, 9))
+        assertTrue("niet meegestuurd: ${needed - sent.keys}", sent.keys.containsAll(needed))
+        assertEquals("nog geen", sent["sessions_done"])
     }
 
     @Test fun openingVariesAndIntroducesOnlyTheFirstTime() {

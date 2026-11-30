@@ -18,6 +18,8 @@ Agent `agent_7401m8cjtjfye7z85jfzvmekh0ck`. Deze tekst sluit 1-op-1 aan op de co
 
 ## In het dashboard
 
+Staat live sinds 30-11-2026. Bij een nieuwe agent (zie LEESMIJ) deze waarden opnieuw invullen.
+
 **Agent › First Message:** laten zoals het is. De nieuwe app zet het uit en laat Lotte zelf openen; alleen versie
 3.1.1 en de testknop in het dashboard gebruiken het nog:
 

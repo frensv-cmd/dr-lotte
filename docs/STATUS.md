@@ -153,8 +153,9 @@ niet overgenomen (andere app-sandbox, v2 heeft geen export).
 - Systeemprompt v3: handover-prompt + disclaimer + "alleen verbaal contact" + lijst van startbare oefeningen.
 - Naam (30-11-2026): Lotte noemt zichzelf altijd "Lotte", nooit "dr. Lotte"; "Dr. Lotte" blijft de appnaam.
   Regel staat in de systeemprompt; het startscherm zegt "Dag, ik ben Lotte". Geen clip noemde haar naam.
-- Sessiegeheugen (30-11-2026): nieuwe systeemprompt, placeholders en `log_mood`-omschrijving staan in
-  `docs/elevenlabs-agent.md` en moeten in het dashboard worden geplakt. Getest op een tijdelijke kopie
+- Sessiegeheugen (30-11-2026): nieuwe systeemprompt, placeholders en `log_mood`-omschrijving uit
+  `docs/elevenlabs-agent.md` staan live op de agent (de tool `log_mood` deelt hij met de Rustpunt
+  2.0-agent). Live gecontroleerd met de webcode en als versie 3.1.1. Getest op een tijdelijke kopie
   van de agent (daarna verwijderd): eerste gesprek, vervolg, nagesprek, uitleg Anapana en versie 3.1.1
   zonder de nieuwe variabelen. De nieuwe app werkt ook met de oude prompt (algemene begroeting).
 - Clips: 18 (Vipassana, v3.0) + 101 (v3.1), model `eleven_v4`, stem Cristina. Verbruik ongeveer

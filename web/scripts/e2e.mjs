@@ -30,7 +30,7 @@ try {
   const shot = (name) => page.screenshot({ path: `screenshots/${name}.png` })
 
   await page.goto(base)
-  await page.getByText('Dag, ik ben Dr. Lotte').waitFor()
+  await page.getByText('Dag, ik ben Lotte').waitFor()
   await shot('01-onboarding')
   await page.getByPlaceholder('Je voornaam').fill('Sam')
   await page.getByRole('button', { name: 'Maak kennis met Dr. Lotte' }).click()

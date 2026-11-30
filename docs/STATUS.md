@@ -142,6 +142,8 @@ niet overgenomen (andere app-sandbox, v2 heeft geen export).
 | Limieten | 3 gelijktijdig, 50 gesprekken per dag | idem |
 
 - Systeemprompt v3: handover-prompt + disclaimer + "alleen verbaal contact" + lijst van startbare oefeningen.
+- Naam (30-11-2026): Lotte noemt zichzelf altijd "Lotte", nooit "dr. Lotte"; "Dr. Lotte" blijft de appnaam.
+  Regel staat in de systeemprompt; het startscherm zegt "Dag, ik ben Lotte". Geen clip noemde haar naam.
 - Clips: 18 (Vipassana, v3.0) + 101 (v3.1), model `eleven_v4`, stem Cristina. Verbruik ongeveer
   2.900 + 12.100 tekens van het maandtegoed.
 - De visuele v2-tools zijn van de v3-agent gehaald; in de 3.0-app kan Lotte daardoor geen oefeningen

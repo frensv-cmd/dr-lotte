@@ -23,7 +23,7 @@ export function OnboardingScreen() {
     <div class="screen">
       <div class="scroll wrap" style={{ justifyContent: 'safe center', padding: 24 }}>
         <LotteFace size={96} sun />
-        <h1>Dag, ik ben Dr. Lotte</h1>
+        <h1>Dag, ik ben Lotte</h1>
         <p class="muted" style={{ fontSize: 17 }}>
           Ik neem je bij de hand. Je mag je ogen sluiten: ik begeleid elke oefening met mijn stem, van ademhaling tot stille meditatie. Bij een nieuwe oefening leg ik eerst uit waarom we ze doen.
         </p>

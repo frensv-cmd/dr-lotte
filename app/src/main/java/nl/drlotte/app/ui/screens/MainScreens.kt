@@ -97,7 +97,7 @@ fun OnboardingScreen() {
     ) {
         LotteFace(96.dp, withSun = true)
         Spacer(Modifier.height(16.dp))
-        Text("Dag, ik ben Dr. Lotte", style = MaterialTheme.typography.headlineMedium)
+        Text("Dag, ik ben Lotte", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(12.dp))
         Text(
             "Ik neem je bij de hand. Je mag je ogen sluiten: ik begeleid elke oefening met mijn stem, van ademhaling tot stille meditatie. Bij een nieuwe oefening leg ik eerst uit waarom we ze doen.",

@@ -51,7 +51,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     androidResources { noCompress += "json" }
     // Release lint pulls extra artifacts; run ./gradlew lint separately instead.
     lint { checkReleaseBuilds = false }

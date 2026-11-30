@@ -57,6 +57,28 @@ Tijdens het oefenen is het scherm donker met alleen een voortgangsring en Pauzer
   afgeronde sessies (bij de 6e, 11e, …) volgt een korte herinnering.
 - Volgorde per sessie: welkom → (doel / herinnering) → oefening met stiltes → afronding.
 
+### In-app update (Android; na 3.2.0, nog niet in een APK)
+- Bij het opstarten vraagt de app op de achtergrond `releases/latest` op bij de GitHub-API van
+  `frensv-cmd/dr-lotte`. Het versienummer uit `tag_name` (een voorloop-`v` en tekst als `dr-lotte-` tellen
+  niet mee) wordt per getal vergeleken met `BuildConfig.VERSION_NAME`.
+- Alleen bij een strikt hogere versie met een `.apk`-bijlage van een release van déze repository (https,
+  `github.com/frensv-cmd/dr-lotte/releases/download/…`) verschijnt bovenaan het hoofdscherm een rustige
+  kaart: "Er is een update voor Dr. Lotte beschikbaar (v3.3.0)" met **Later** en **Nu bijwerken**.
+  Concepten en pre-releases tellen niet mee.
+- Geen internet, een rate limit, geen release of vreemde JSON: er gebeurt niets op het scherm.
+- **Later** verbergt die versie een dag; een nog nieuwere versie verschijnt meteen.
+- **Nu bijwerken:** heeft de app nog geen toestemming om apps te installeren
+  (`canRequestPackageInstalls()`), dan legt de kaart dat uit en opent **Naar instellingen** het
+  systeemscherm `ACTION_MANAGE_UNKNOWN_APP_SOURCES`. Terug in de app gaat de update vanzelf verder.
+- De APK wordt met OkHttp naar `cache/updates/` gedownload, met voortgangsbalk en de knop Annuleren. Een
+  onvolledige download (grootte wijkt af van de release) wordt weggegooid; de kaart biedt **Opnieuw**.
+- Daarna opent het installatiescherm van Android via `FileProvider` (`nl.drlotte.app.fileprovider`,
+  alleen `cache/updates/`). Android installeert alleen over de bestaande app heen als de APK met dezelfde
+  sleutel is getekend; gegevens blijven behouden. Oude downloads worden bij de volgende start opgeruimd.
+- Voorwaarde voor een release: tag met het versienummer (`v3.3.0`), de getekende APK als bijlage, niet als
+  pre-release gemarkeerd. Versie 3.2.0 heeft de updater zelf nog niet: de eerste APK met updater moet nog
+  één keer met de hand worden geïnstalleerd.
+
 ### Overige schermen
 - **Vandaag:** begroeting, "Praat met Dr. Lotte", voorstel per dagdeel, weekoverzicht, check-in.
 - **Oefenen:** alle ademhalings-, korte en stilte-oefeningen.
@@ -126,6 +148,7 @@ dr-lotte/
     │   │   │                     SessionController, ClipPlayer (clips, klank, TTS-terugval)
     │   │   ├── voice/            LotteConversation (ElevenLabs WebSocket + tools), Audio (mic, speler, klank)
     │   │   ├── reminder/         Dagelijkse herinnering
+    │   │   ├── update/           UpdateChecker (GitHub-release, versievergelijking), Updater (download, installatie)
     │   │   └── ui/               theme, components (LotteFace, ademcirkel…), screens, Screen (routes)
     │   └── res/                  Iconen (classic/night/calm), Nunito, kleuren licht/donker, strings
     └── test/                     SequencerTest (10), ScreenshotTest (13, Robolectric)
@@ -174,9 +197,12 @@ niet overgenomen (andere app-sandbox, v2 heeft geen export).
 
 - Vereist JDK 17+ en Android SDK 36; release-signing via `keystore.properties` (zie README).
 - Robolectric-schermafdrukken offline: zet `ROBOLECTRIC_DEPS_DIR` naar een map met het android-all-jar.
-- Laatste run (3.2.0): 31/31 tests geslaagd (tijdlijn, ademritme met echte cliplengtes, doelregel, clipdekking,
-  13 schermafdrukken in licht en donker, 8 voor het sessiegeheugen in Robolectric, waaronder een
-  controle dat elke `{{variabele}}` uit de live prompt in `docs/elevenlabs-agent.md` wordt meegestuurd).
+- Laatste run (na 3.2.0, met updater): 41/41 tests geslaagd (tijdlijn, ademritme met echte cliplengtes,
+  doelregel, clipdekking, 15 schermafdrukken in licht en donker waaronder de updatemelding, 8 voor het
+  sessiegeheugen en 8 voor de updater in Robolectric). Het sessiegeheugen controleert ook dat elke
+  `{{variabele}}` uit de live prompt in `docs/elevenlabs-agent.md` wordt meegestuurd; de updater dekt
+  versievergelijking, releases zonder APK of van elders, netwerkfouten, Later, de toestemming, de download
+  naar de cache en het installatie-intent.
 
 iPhone:
 
@@ -234,6 +260,8 @@ automatisch gepubliceerd).
 - Afspelen van de clips en het ademritme op het gehoor.
 - Doorlopen van een sessie bij vergrendeld scherm (10 minuten).
 - Overgang gesprek → oefening → nagesprek, en het live gesprek met Lotte.
+- In-app update: met de eerstvolgende release (bijv. 3.3.0) op een toestel met de vorige versie, inclusief
+  het toestemmingsscherm en het installatiescherm van Android.
 
 **Aandachtspunten**
 - De web-app is openbaar; de agent-ID staat in de JavaScript. Zonder authenticatie op de agent kan

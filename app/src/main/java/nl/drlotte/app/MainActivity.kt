@@ -27,6 +27,7 @@ import nl.drlotte.app.ui.screens.OnboardingScreen
 import nl.drlotte.app.ui.screens.SessionScreen
 import nl.drlotte.app.ui.screens.SettingsScreen
 import nl.drlotte.app.ui.theme.DrLotteTheme
+import nl.drlotte.app.update.Updater
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,6 +35,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         Store.init(this)
         setContent { DrLotteTheme { App() } }
+        // A newer release on GitHub? Checked quietly in the background, once per app start.
+        Updater.checkOnStart(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Back from Android's "install unknown apps" screen: continue the update if allowed.
+        Updater.onResume(this)
     }
 
     companion object {

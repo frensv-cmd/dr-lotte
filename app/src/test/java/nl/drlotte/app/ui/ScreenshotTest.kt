@@ -18,6 +18,9 @@ import nl.drlotte.app.ui.screens.OnboardingScreen
 import nl.drlotte.app.ui.screens.SessionScreen
 import nl.drlotte.app.ui.screens.SettingsScreen
 import nl.drlotte.app.ui.theme.DrLotteTheme
+import nl.drlotte.app.update.UpdateInfo
+import nl.drlotte.app.update.UpdateState
+import nl.drlotte.app.update.Updater
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -101,4 +104,16 @@ class ScreenshotTest {
     @Test fun dark() = shot("13_vandaag_donker", dark = true) { MainScreen(Tab.TODAY, it) }
     @Test fun conversation() = shot("09_instellingen_iconen") { SettingsScreen(it) }
     @Test fun practiceTab() = shot("10_oefenen") { MainScreen(Tab.PRACTICE, it) }
+
+    private val update = UpdateInfo("3.3.0", "v3.3.0", "dr-lotte-v3.3.0.apk", "https://github.com/frensv-cmd/dr-lotte/releases/download/v3.3.0/dr-lotte-v3.3.0.apk", 1)
+    @Test fun updateAvailable() {
+        Updater.setState(UpdateState.Available(update))
+        shot("14_update_melding") { MainScreen(Tab.TODAY, it) }
+        Updater.setState(UpdateState.None)
+    }
+    @Test fun updateDownloading() {
+        Updater.setState(UpdateState.Downloading(update, 0.42f))
+        shot("15_update_downloaden") { MainScreen(Tab.TODAY, it) }
+        Updater.setState(UpdateState.None)
+    }
 }

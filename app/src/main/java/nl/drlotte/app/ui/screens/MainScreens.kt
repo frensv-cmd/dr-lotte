@@ -75,6 +75,7 @@ import nl.drlotte.app.data.Store
 import nl.drlotte.app.ui.Entries
 import nl.drlotte.app.ui.Screen
 import nl.drlotte.app.ui.Tab
+import nl.drlotte.app.ui.components.UpdateBanner
 import nl.drlotte.app.ui.components.Chip
 import nl.drlotte.app.ui.components.DisclaimerFooter
 import nl.drlotte.app.ui.components.ListRow
@@ -157,12 +158,15 @@ fun MainScreen(tab: Tab, nav: Nav) {
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { pad ->
-        val mod = Modifier.padding(pad)
-        when (tab) {
-            Tab.TODAY -> TodayTab(data, nav, mod)
-            Tab.PRACTICE -> PracticeTab(nav, mod)
-            Tab.VIPASSANA -> VipassanaTab(data, nav, mod)
-            Tab.JOURNAL -> JournalTab(data, mod)
+        Column(Modifier.padding(pad)) {
+            UpdateBanner()
+            val mod = Modifier.weight(1f)
+            when (tab) {
+                Tab.TODAY -> TodayTab(data, nav, mod)
+                Tab.PRACTICE -> PracticeTab(nav, mod)
+                Tab.VIPASSANA -> VipassanaTab(data, nav, mod)
+                Tab.JOURNAL -> JournalTab(data, mod)
+            }
         }
     }
 }

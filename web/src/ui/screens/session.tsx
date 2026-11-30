@@ -78,7 +78,7 @@ function Completed({ st, title, autoCheckIn, nav }: { st: SessionState; title: s
   const back = st.handsFree && autoCheckIn && !st.stoppedEarly
   useEffect(() => {
     if (!back) return
-    const t = window.setTimeout(() => { resetSession(); nav.replace({ name: 'conversation', entry: Entries.afterSession(st.exerciseId ?? '', title) }) }, 2_500)
+    const t = window.setTimeout(() => { resetSession(); nav.replace({ name: 'conversation', entry: Entries.afterSession(title) }) }, 2_500)
     return () => clearTimeout(t)
   }, [back])
   return (
@@ -91,7 +91,7 @@ function Completed({ st, title, autoCheckIn, nav }: { st: SessionState; title: s
             : `${title} · ${mmss(st.elapsedMs)}. Neem nog even de tijd om na te voelen.`}
       </p>
       {!back && <div class="col wrap" style={{ gap: 10, marginTop: 18, maxWidth: 400 }}>
-        <button class="btn block" onClick={() => { unlockAudio(); resetSession(); nav.replace({ name: 'conversation', entry: Entries.afterSession(st.exerciseId ?? '', title) }) }}>Kort nagesprek met Dr. Lotte</button>
+        <button class="btn block" onClick={() => { unlockAudio(); resetSession(); nav.replace({ name: 'conversation', entry: Entries.afterSession(title) }) }}>Kort nagesprek met Dr. Lotte</button>
         <button class="btn outline block" onClick={() => { resetSession(); nav.pop() }}>Terug</button>
       </div>}
     </div>

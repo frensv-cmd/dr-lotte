@@ -14,18 +14,9 @@ sealed interface Screen {
     data object Settings : Screen
 }
 
+/** Lotte words every opening herself (see voice/ConversationInit.kt). */
 object Entries {
     val home = EntryPoint("algemeen gesprek vanaf het startscherm")
-    fun anapanaGuide(name: String) = EntryPoint(
-        "uitleg_anapana",
-        "Dag${if (name.isBlank()) "" else " $name"}. Fijn dat je Anapana wil leren kennen. Zal ik je eerst kort uitleggen hoe het werkt?",
-    )
-    fun afterSession(id: String, title: String) = EntryPoint(
-        "nagesprek na $title",
-        when {
-            id.startsWith("anapana") -> "Welkom terug uit de stilte. Hoe voelde het om vandaag gewoon bij je natuurlijke ademhaling te blijven?"
-            id.startsWith("metta") -> "Welkom terug uit de stilte. Merkte je verschil tussen het begin en het einde van de sessie?"
-            else -> "Welkom terug. Neem rustig de tijd. Wat merk je nu op?"
-        },
-    )
+    val anapanaGuide = EntryPoint("uitleg_anapana")
+    fun afterSession(title: String) = EntryPoint("nagesprek na $title", exercise = title)
 }

@@ -116,8 +116,8 @@ fun ConversationScreen(entry: EntryPoint, nav: Nav) {
         return
     }
 
-    val ids = remember { Programs.all(ctx).map { it.id }.toSet() }
-    val convo = remember { LotteConversation(entry, textOnly = typing, programIds = ids) }
+    val programs = remember { Programs.all(ctx).associate { it.id to it.title } }
+    val convo = remember { LotteConversation(entry, textOnly = typing, programs = programs) }
     DisposableEffect(convo) { convo.start(); onDispose { convo.stop() } }
     val st by convo.state.collectAsStateWithLifecycle()
     KeepScreenOn()

@@ -311,7 +311,7 @@ private fun VipassanaTab(data: AppData, nav: Nav, modifier: Modifier) {
         if (cat.uiSettings.showBeginnerGuideBanner) item {
             SoftCard(container = MaterialTheme.colorScheme.tertiaryContainer, onClick = {
                 Store.update { it.copy(seenAnapanaGuide = true) }
-                nav.push(Screen.Conversation(Entries.anapanaGuide(data.userName)))
+                nav.push(Screen.Conversation(Entries.anapanaGuide))
             }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     LotteFace(44.dp)

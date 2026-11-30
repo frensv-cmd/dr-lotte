@@ -10,7 +10,7 @@
 | `app/src/main/assets/` | Gedeelde inhoud: teksten en 119 clips in `audio/`; bron van de teksten is `tools/voice_lines.py` |
 | `web/` | iPhone-web-app (Preact, TypeScript); gebruikt bij het bouwen de inhoud uit `app/` |
 | `releases/` | Getekende APK's per versie |
-| `docs/` | `STATUS.md` (detail), oorspronkelijke opdracht v3, inventaris Rustpunt 2.0 |
+| `docs/` | `STATUS.md` (detail), `elevenlabs-agent.md` (prompt en instellingen agent), opdracht v3, inventaris Rustpunt 2.0 |
 | *niet in git* | Signing key `dr-lotte-release.jks` + `keystore.properties`: Google Drive, map Mindfulness |
 
 Diensten: GitHub `frensv-cmd/dr-lotte` · Netlify `dr-lotte` (gekoppeld aan `main`) · ElevenLabs-agent `agent_7401m8cjtjfye7z85jfzvmekh0ck`, stem Cristina, client tools `start_guided_session` en `log_mood`.

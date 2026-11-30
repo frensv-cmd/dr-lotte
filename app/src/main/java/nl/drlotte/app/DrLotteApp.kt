@@ -3,6 +3,7 @@ package nl.drlotte.app
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import nl.drlotte.app.data.SessionMemory
 import nl.drlotte.app.data.Store
 import nl.drlotte.app.reminder.Reminders
 
@@ -10,6 +11,7 @@ class DrLotteApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Store.init(this)
+        SessionMemory.init(this)
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_SESSION, "Meditatiesessie", NotificationManager.IMPORTANCE_LOW).apply {

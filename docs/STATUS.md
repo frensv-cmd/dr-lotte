@@ -28,7 +28,16 @@ Lotte, zij kiest samen met jou een oefening, begeleidt die volledig met haar ste
 - Opent automatisch bij het starten van de app (uit te zetten in Instellingen).
 - Lotte kan zelf een oefening starten (`start_guided_session`); de app wacht tot haar zin af is,
   start de stembegeleiding en brengt je daarna terug voor een kort nagesprek (uit te zetten).
-- Lotte noteert je stemming in het dagboek (`log_mood`).
+- Lotte noteert je stemming in het dagboek (`log_mood`), pas nadat je zelf iets zei.
+- Sessiegeheugen (na 3.1.1, nog niet in een APK): na elk gesprek en elke afgeronde oefening bewaart het
+  toestel één samenvatting van hoogstens 250 tekens onder `last_session_summary` (Android:
+  SharedPreferences `drlotte_memory`; web: `localStorage`). Inhoud: datum en dagdeel, de oefening en de
+  laatste 2 à 3 zinnen van de gebruiker die iets zeggen. Het volgende gesprek krijgt die mee als
+  `{{laatste_sessie}}` (met "gisteravond" e.d. erbij), plus `{{moment_van_de_dag}}`. Een gesprek waarin
+  je niets zei, overschrijft het geheugen niet.
+- Opening: het vaste welkomstbericht staat uit; de app vraagt Lotte te openen met
+  `[gesprek gestart. Inhoud: … Vorm: …]` en zij verwoordt het zelf. Inhoud volgt uit het soort gesprek,
+  de vorm wisselt willekeurig. Agentconfiguratie: `docs/elevenlabs-agent.md`.
 - Zonder koptelefoon en zonder echo-onderdrukking gaat de microfoon even stil terwijl Lotte spreekt.
 - Context die de app meestuurt: naam, dagdeel, recente stemming, dagen geoefend, laatste oefening,
   per oefening het aantal afgeronde sessies, en waar het gesprek vandaan komt.
@@ -144,6 +153,10 @@ niet overgenomen (andere app-sandbox, v2 heeft geen export).
 - Systeemprompt v3: handover-prompt + disclaimer + "alleen verbaal contact" + lijst van startbare oefeningen.
 - Naam (30-11-2026): Lotte noemt zichzelf altijd "Lotte", nooit "dr. Lotte"; "Dr. Lotte" blijft de appnaam.
   Regel staat in de systeemprompt; het startscherm zegt "Dag, ik ben Lotte". Geen clip noemde haar naam.
+- Sessiegeheugen (30-11-2026): nieuwe systeemprompt, placeholders en `log_mood`-omschrijving staan in
+  `docs/elevenlabs-agent.md` en moeten in het dashboard worden geplakt. Getest op een tijdelijke kopie
+  van de agent (daarna verwijderd): eerste gesprek, vervolg, nagesprek, uitleg Anapana en versie 3.1.1
+  zonder de nieuwe variabelen. De nieuwe app werkt ook met de oude prompt (algemene begroeting).
 - Clips: 18 (Vipassana, v3.0) + 101 (v3.1), model `eleven_v4`, stem Cristina. Verbruik ongeveer
   2.900 + 12.100 tekens van het maandtegoed.
 - De visuele v2-tools zijn van de v3-agent gehaald; in de 3.0-app kan Lotte daardoor geen oefeningen
@@ -159,8 +172,8 @@ niet overgenomen (andere app-sandbox, v2 heeft geen export).
 
 - Vereist JDK 17+ en Android SDK 36; release-signing via `keystore.properties` (zie README).
 - Robolectric-schermafdrukken offline: zet `ROBOLECTRIC_DEPS_DIR` naar een map met het android-all-jar.
-- Laatste run: 23/23 tests geslaagd (tijdlijn, ademritme met echte cliplengtes, doelregel, clipdekking,
-  13 schermafdrukken in licht en donker).
+- Laatste run: 30/30 tests geslaagd (tijdlijn, ademritme met echte cliplengtes, doelregel, clipdekking,
+  13 schermafdrukken in licht en donker, 7 voor het sessiegeheugen in Robolectric).
 
 iPhone:
 
@@ -168,7 +181,7 @@ iPhone:
 cd web && npm install && npm test && npm run build && node scripts/e2e.mjs
 ```
 
-- 10/10 unittests (zelfde controles als Android).
+- 18/18 unittests (zelfde controles als Android, waarvan 7 voor het sessiegeheugen).
 - End-to-end in Chromium met iPhone-emulatie: alle schermen, een volledige box-ademhaling met echte
   clips (12 aanwijzingen binnen 50 ms op het ritme, intro → doel → oefening → afronding, opgeslagen),
   doelregel bij tweede keer, donkere modus.

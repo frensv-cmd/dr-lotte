@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import { allKeys, purposeFor, Scripts, voice } from '../content/programs'
+import { rememberPractice } from '../data/memory'
 import { addPractice, completedCount } from '../data/store'
 import { ClipPlayer, clipMs, preload } from './audio'
 import { keepAwake, releaseAwake } from './wake'
@@ -139,6 +140,7 @@ function finish(stoppedEarly: boolean) {
   if (s && sc) {
     const sec = Math.round(s.elapsedMs / 1000)
     if (!stoppedEarly || sec >= 60) addPractice(sc.id, sc.title, sec, !stoppedEarly)
+    if (!stoppedEarly) rememberPractice(sc.id, sc.title)
   }
   const elapsed = s?.elapsedMs ?? 0
   teardown()

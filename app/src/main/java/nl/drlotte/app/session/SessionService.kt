@@ -31,6 +31,7 @@ import nl.drlotte.app.content.Guided
 import nl.drlotte.app.content.Programs
 import nl.drlotte.app.content.Scripts
 import nl.drlotte.app.content.Vipassana
+import nl.drlotte.app.data.SessionMemory
 import nl.drlotte.app.data.Store
 
 /**
@@ -146,6 +147,7 @@ class SessionService : Service() {
         val sc = script!!
         val elapsedSec = (s.elapsedMs / 1000).toInt()
         if (!stoppedEarly || elapsedSec >= 60) Store.addPractice(sc.id, sc.title, elapsedSec, completed = !stoppedEarly)
+        if (!stoppedEarly) SessionMemory.rememberPractice(sc.id, sc.title)
         SessionController._state.value = SessionController.state.value.copy(
             phase = Phase.COMPLETED, paused = false, speaking = false, stoppedEarly = stoppedEarly,
             elapsedMs = s.elapsedMs, handsFree = handsFree,

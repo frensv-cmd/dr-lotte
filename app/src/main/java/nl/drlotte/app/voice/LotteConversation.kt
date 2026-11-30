@@ -25,9 +25,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonObject
 import nl.drlotte.app.content.Breathing
 import nl.drlotte.app.content.Guided
+import nl.drlotte.app.data.SessionMemory
 import nl.drlotte.app.data.Store
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -61,9 +61,6 @@ data class TalkState(
     val launch: Launch? = null,
 )
 
-/** Where the conversation was opened from; passed to the agent as {{entry_point}}. */
-data class EntryPoint(val key: String, val firstMessage: String? = null)
-
 /**
  * Real-time voice conversation with Dr. Lotte on ElevenLabs Conversational AI, over the
  * same WebSocket protocol and client tools as Rustpunt 2.0.
@@ -71,9 +68,15 @@ data class EntryPoint(val key: String, val firstMessage: String? = null)
 class LotteConversation(
     private val entry: EntryPoint,
     private val textOnly: Boolean,
-    /** Exercise ids the app can guide by voice (for start_guided_session). */
-    private val programIds: Set<String> = emptySet(),
+    /** Exercises the app can guide by voice (for start_guided_session): id to title. */
+    private val programs: Map<String, String> = emptyMap(),
 ) {
+    private val programIds = programs.keys
+    /** The app's opening request; Lotte answers it with her own first sentence. */
+    private var opening = ""
+    /** The exercise Lotte started in this conversation, for the session memory. */
+    private var chosen: Launch? = null
+    private var remembered = false
     private var pendingLaunch: Launch? = null
     private var pendingSince = 0L
     private var quietSince = 0L
@@ -118,7 +121,10 @@ class LotteConversation(
 
     private val listener = object : WebSocketListener() {
         override fun onOpen(webSocket: WebSocket, response: Response) {
-            webSocket.send(initMessage())
+            val d = Store.data.value
+            val now = System.currentTimeMillis()
+            webSocket.send(initMessage(entry, textOnly, d, now).toString())
+            opening = openingFor(entry, d, now)
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
@@ -140,34 +146,13 @@ class LotteConversation(
         }
     }
 
-    private fun initMessage(): String {
-        val d = Store.data.value
-        val recent = d.moods.takeLast(3).joinToString(", ") { "${it.feeling} (${it.score}/10)" }.ifBlank { "onbekend" }
-        val last = d.practices.lastOrNull()?.title ?: "onbekend"
-        return buildJsonObject {
-            put("type", "conversation_initiation_client_data")
-            putJsonObject("dynamic_variables") {
-                put("user_name", d.userName.ifBlank { "daar" })
-                put("time_of_day", nl.drlotte.app.content.Suggestions.timeOfDay())
-                put("recent_mood", recent)
-                put("days_practiced", Store.daysPracticedLast7(d))
-                put("last_exercise", last)
-                put("entry_point", entry.key)
-                put("sessions_done", d.practices.filter { it.completed }.groupingBy { it.exerciseId }.eachCount()
-                    .entries.joinToString(", ") { "${it.key}: ${it.value}x" }.ifBlank { "nog geen" })
-            }
-            putJsonObject("conversation_config_override") {
-                if (entry.firstMessage != null) putJsonObject("agent") { put("first_message", entry.firstMessage) }
-                if (textOnly) putJsonObject("conversation") { put("text_only", true) }
-            }
-        }.toString()
-    }
-
     private fun handle(m: JsonObject) {
         when (m.str("type")) {
             "conversation_initiation_metadata" -> {
                 ready = true
                 _state.update { it.copy(status = Talk.LISTENING) }
+                // The agent has no fixed first message: ask Lotte to open in her own words.
+                if (opening.isNotEmpty()) sendText(opening, show = false)
                 if (!textOnly) startMic()
                 startMonitor()
             }
@@ -205,6 +190,7 @@ class LotteConversation(
                     p["cycles"]?.jsonPrimitive?.intOrNull?.coerceIn(3, 20),
                     p["minutes"]?.jsonPrimitive?.doubleOrNull?.toInt()?.coerceIn(1, 30),
                 )
+                chosen = pendingLaunch
                 pendingSince = System.currentTimeMillis()
                 quietSince = 0L
                 "De app start de oefening zodra je zin af is. Jouw stem begeleidt de oefening; daarna kom je terug voor een kort nagesprek."
@@ -230,6 +216,7 @@ class LotteConversation(
                 val score = p["score"]?.jsonPrimitive?.intOrNull
                 val feeling = p.str("feeling")
                 if (score == null || feeling.isNullOrBlank()) return sendResult(id, "score en feeling zijn nodig", true)
+                if (_state.value.lines.none { !it.fromLotte }) return sendResult(id, "Niet bewaard: de gebruiker heeft nog niets gezegd.", true)
                 Store.addMood(score, feeling, p.str("note").orEmpty(), source = "lotte")
                 "Bewaard."
             }
@@ -354,7 +341,17 @@ class LotteConversation(
         scope.cancel()
     }
 
+    /** Keeps a short summary on this device for the next conversation (once per conversation). */
+    private fun remember() {
+        if (remembered) return
+        remembered = true
+        val said = _state.value.lines.filter { !it.fromLotte }.map { it.text }
+        val c = chosen
+        SessionMemory.rememberConversation(said, c?.programId, c?.let { programs[it.programId] }, entry.exercise)
+    }
+
     private fun shutdown() {
+        remember()
         monitor?.cancel(); monitor = null
         mic?.stop(); mic = null
         ws?.close(1000, null); ws = null

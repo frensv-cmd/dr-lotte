@@ -167,7 +167,7 @@ private fun Completed(st: SessionUiState, title: String, autoCheckIn: Boolean, n
         if (goBackToLotte) {
             delay(2_500)
             SessionController.reset()
-            nav.replace(Screen.Conversation(Entries.afterSession(st.exerciseId.orEmpty(), title)))
+            nav.replace(Screen.Conversation(Entries.afterSession(title)))
         }
     }
     Column(
@@ -190,7 +190,7 @@ private fun Completed(st: SessionUiState, title: String, autoCheckIn: Boolean, n
         if (!goBackToLotte) {
             Button(onClick = {
                 SessionController.reset()
-                nav.replace(Screen.Conversation(Entries.afterSession(st.exerciseId.orEmpty(), title)))
+                nav.replace(Screen.Conversation(Entries.afterSession(title)))
             }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Kort nagesprek met Dr. Lotte") }
             Spacer(Modifier.height(10.dp))
             OutlinedButton(onClick = { SessionController.reset(); nav.pop() }, modifier = Modifier.fillMaxWidth()) { Text("Terug") }

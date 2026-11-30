@@ -174,7 +174,7 @@ function VipassanaTab({ data, nav }: { data: AppData; nav: Nav }) {
         <button class="card sun" onClick={() => {
           unlockAudio()
           update((d) => ({ ...d, seenAnapanaGuide: true }))
-          nav.push({ name: 'conversation', entry: Entries.anapanaGuide(data.userName) })
+          nav.push({ name: 'conversation', entry: Entries.anapanaGuide })
         }}>
           <div class="row">
             <LotteFace size={44} />

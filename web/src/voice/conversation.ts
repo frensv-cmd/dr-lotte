@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'preact/hooks'
-import { programs } from '../content/programs'
-import { timeOfDay } from '../content/suggestions'
-import { addMood, daysPracticedLast7, getData } from '../data/store'
+import { programById, programs } from '../content/programs'
+import { rememberConversation } from '../data/memory'
+import { addMood, getData } from '../data/store'
 import { audioContext, setAudioSession } from '../session/audio'
 import { keepAwake, releaseAwake } from '../session/wake'
+import { initMessage, openingFor, type EntryPoint } from './init'
 import { stripVoiceTags } from './text'
 
 /**
@@ -14,8 +15,7 @@ export type Talk = 'CONNECTING' | 'LISTENING' | 'SPEAKING' | 'ENDED' | 'ERROR'
 export interface Line { fromLotte: boolean; text: string }
 export interface Launch { programId: string; cycles?: number; minutes?: number }
 export interface TalkState { status: Talk; lines: Line[]; error?: string; micMuted: boolean; launch?: Launch }
-/** Where the conversation was opened from; passed to the agent as {{entry_point}}. */
-export interface EntryPoint { key: string; firstMessage?: string }
+export type { EntryPoint } from './init'
 
 const programIds = new Set(programs.map((p) => p.id))
 
@@ -38,6 +38,11 @@ export class LotteConversation {
   private pendingSince = 0
   private quietSince = 0
   private echoCancel = false
+  /** The app's opening request; Lotte answers it with her own first sentence. */
+  private opening = ''
+  /** The exercise Lotte started in this conversation, for the session memory. */
+  private chosen: Launch | null = null
+  private remembered = false
 
   constructor(private readonly entry: EntryPoint, private readonly textOnly: boolean) {}
 
@@ -63,7 +68,12 @@ export class LotteConversation {
     if (this.closedByUs) return this.releaseMic()
     const ws = new WebSocket(`wss://api.elevenlabs.io/v1/convai/conversation?agent_id=${encodeURIComponent(agentId)}`)
     this.ws = ws
-    ws.onopen = () => ws.send(this.initMessage())
+    ws.onopen = () => {
+      const d = getData()
+      const now = new Date()
+      ws.send(JSON.stringify(initMessage(this.entry, this.textOnly, d, now)))
+      this.opening = openingFor(this.entry, d, now)
+    }
     ws.onmessage = (e) => { try { this.handle(JSON.parse(e.data as string)) } catch { /* ignore malformed */ } }
     ws.onerror = () => { if (!this.closedByUs) this.fail(this.ready ? 'De verbinding met Dr. Lotte werd onderbroken.' : 'Geen verbinding met ElevenLabs. Controleer je internetverbinding.') }
     ws.onclose = (e) => {
@@ -71,29 +81,6 @@ export class LotteConversation {
       if (!this.ready && e.code >= 4000) this.fail('ElevenLabs weigerde de sessie. Controleer de agent-ID in Instellingen.')
       else this.end()
     }
-  }
-
-  private initMessage(): string {
-    const d = getData()
-    const recent = d.moods.slice(-3).map((m) => `${m.feeling} (${m.score}/10)`).join(', ') || 'onbekend'
-    const counts: Record<string, number> = {}
-    d.practices.filter((p) => p.completed).forEach((p) => { counts[p.exerciseId] = (counts[p.exerciseId] ?? 0) + 1 })
-    const override: Record<string, unknown> = {}
-    if (this.entry.firstMessage) override.agent = { first_message: this.entry.firstMessage }
-    if (this.textOnly) override.conversation = { text_only: true }
-    return JSON.stringify({
-      type: 'conversation_initiation_client_data',
-      dynamic_variables: {
-        user_name: d.userName || 'daar',
-        time_of_day: timeOfDay(),
-        recent_mood: recent,
-        days_practiced: daysPracticedLast7(d),
-        last_exercise: d.practices[d.practices.length - 1]?.title ?? 'onbekend',
-        entry_point: this.entry.key,
-        sessions_done: Object.entries(counts).map(([k, v]) => `${k}: ${v}x`).join(', ') || 'nog geen',
-      },
-      conversation_config_override: override,
-    })
   }
 
   private handle(m: Record<string, any>) {
@@ -105,6 +92,8 @@ export class LotteConversation {
         this.inRate = rateOf(meta.user_input_audio_format, 16_000)
         this.ready = true
         this.set({ status: 'LISTENING' })
+        // The agent has no fixed first message: ask Lotte to open in her own words.
+        if (this.opening) this.send({ type: 'user_message', text: this.opening })
         if (!this.textOnly) void this.startMic()
         this.startMonitor()
         break
@@ -164,6 +153,7 @@ export class LotteConversation {
           cycles: cycles === undefined ? undefined : Math.min(20, Math.max(3, Math.round(cycles))),
           minutes: minutes === undefined ? undefined : Math.min(30, Math.max(1, Math.floor(minutes))),
         }
+        this.chosen = this.pendingLaunch
         this.pendingSince = Date.now()
         this.quietSince = 0
         return result('De app start de oefening zodra je zin af is. Jouw stem begeleidt de oefening; daarna kom je terug voor een kort nagesprek.')
@@ -172,6 +162,7 @@ export class LotteConversation {
         const score = num(p.score)
         const feeling = typeof p.feeling === 'string' ? p.feeling : ''
         if (score === undefined || !feeling.trim()) return result('score en feeling zijn nodig', true)
+        if (!this.state.lines.some((l) => !l.fromLotte)) return result('Niet bewaard: de gebruiker heeft nog niets gezegd.', true)
         addMood(score, feeling, typeof p.note === 'string' ? p.note : '', 'lotte')
         return result('Bewaard.')
       }
@@ -312,7 +303,17 @@ export class LotteConversation {
     setAudioSession('playback')
   }
 
+  /** Keeps a short summary on this device for the next conversation (once per conversation). */
+  private remember() {
+    if (this.remembered) return
+    this.remembered = true
+    const said = this.state.lines.filter((l) => !l.fromLotte).map((l) => l.text)
+    const chosen = this.chosen ? { id: this.chosen.programId, title: programById(this.chosen.programId)?.title ?? this.chosen.programId } : undefined
+    rememberConversation(said, chosen, this.entry.exercise)
+  }
+
   private shutdown() {
+    this.remember()
     if (this.monitor !== null) { clearInterval(this.monitor); this.monitor = null }
     this.releaseMic()
     if (this.ws) { this.ws.onclose = null; this.ws.onerror = null; try { this.ws.close(1000) } catch { /* closed */ } this.ws = null }
@@ -360,19 +361,9 @@ function ulawToLinear(u: number): number {
   return sign ? -sample : sample
 }
 
-/** Entry points, identical to the Android app (ui/Screen.kt). */
+/** Entry points, identical to the Android app (ui/Screen.kt). Lotte words every opening herself. */
 export const Entries = {
   home: { key: 'algemeen gesprek vanaf het startscherm' } as EntryPoint,
-  anapanaGuide: (name: string): EntryPoint => ({
-    key: 'uitleg_anapana',
-    firstMessage: `Dag${name ? ` ${name}` : ''}. Fijn dat je Anapana wil leren kennen. Zal ik je eerst kort uitleggen hoe het werkt?`,
-  }),
-  afterSession: (id: string, title: string): EntryPoint => ({
-    key: `nagesprek na ${title}`,
-    firstMessage: id.startsWith('anapana')
-      ? 'Welkom terug uit de stilte. Hoe voelde het om vandaag gewoon bij je natuurlijke ademhaling te blijven?'
-      : id.startsWith('metta')
-        ? 'Welkom terug uit de stilte. Merkte je verschil tussen het begin en het einde van de sessie?'
-        : 'Welkom terug. Neem rustig de tijd. Wat merk je nu op?',
-  }),
+  anapanaGuide: { key: 'uitleg_anapana' } as EntryPoint,
+  afterSession: (title: string): EntryPoint => ({ key: `nagesprek na ${title}`, exercise: title }),
 }

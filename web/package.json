@@ -1,7 +1,7 @@
 {
   "name": "dr-lotte-web",
   "private": true,
-  "version": "3.2.0",
+  "version": "3.3.0",
   "type": "module",
   "scripts": {
     "sync": "node scripts/sync-assets.mjs",

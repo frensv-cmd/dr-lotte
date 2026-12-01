@@ -1,13 +1,13 @@
 # Dr. Lotte – functionaliteit, structuur en status
 
-*Stand van zaken: 30 november 2026 · versie 3.2.0*
+*Stand van zaken: 1 december 2026 · versie 3.3.0*
 
 ## In het kort
 
 | | |
 |---|---|
 | App | Dr. Lotte, Android (Kotlin, Jetpack Compose) en iPhone (web-app, Preact + TypeScript) |
-| Versie | 3.2.0 (versionCode 6) · APK `releases/dr-lotte-v3.2.0.apk` |
+| Versie | 3.3.0 (versionCode 7) · APK `releases/dr-lotte-v3.3.0.apk` (11.349.820 bytes) |
 | applicationId | `nl.drlotte.app` (installeert naast Rustpunt 2.0, `be.rustpunt`) |
 | SDK | minSdk 26 · targetSdk 35 · compileSdk 36 |
 | iPhone | https://dr-lotte.netlify.app (Safari › Deel › Zet op beginscherm) |
@@ -57,13 +57,13 @@ Tijdens het oefenen is het scherm donker met alleen een voortgangsring en Pauzer
   afgeronde sessies (bij de 6e, 11e, …) volgt een korte herinnering.
 - Volgorde per sessie: welkom → (doel / herinnering) → oefening met stiltes → afronding.
 
-### In-app update (Android; na 3.2.0, nog niet in een APK)
+### In-app update (Android, sinds 3.3.0)
 - Bij het opstarten vraagt de app op de achtergrond `releases/latest` op bij de GitHub-API van
   `frensv-cmd/dr-lotte`. Het versienummer uit `tag_name` (een voorloop-`v` en tekst als `dr-lotte-` tellen
   niet mee) wordt per getal vergeleken met `BuildConfig.VERSION_NAME`.
 - Alleen bij een strikt hogere versie met een `.apk`-bijlage van een release van déze repository (https,
   `github.com/frensv-cmd/dr-lotte/releases/download/…`) verschijnt bovenaan het hoofdscherm een rustige
-  kaart: "Er is een update voor Dr. Lotte beschikbaar (v3.3.0)" met **Later** en **Nu bijwerken**.
+  kaart: "Er is een update voor Dr. Lotte beschikbaar (v3.4.0)" met **Later** en **Nu bijwerken**.
   Concepten en pre-releases tellen niet mee.
 - Geen internet, een rate limit, geen release of vreemde JSON: er gebeurt niets op het scherm.
 - **Later** verbergt die versie een dag; een nog nieuwere versie verschijnt meteen.
@@ -75,9 +75,10 @@ Tijdens het oefenen is het scherm donker met alleen een voortgangsring en Pauzer
 - Daarna opent het installatiescherm van Android via `FileProvider` (`nl.drlotte.app.fileprovider`,
   alleen `cache/updates/`). Android installeert alleen over de bestaande app heen als de APK met dezelfde
   sleutel is getekend; gegevens blijven behouden. Oude downloads worden bij de volgende start opgeruimd.
-- Voorwaarde voor een release: tag met het versienummer (`v3.3.0`), de getekende APK als bijlage, niet als
-  pre-release gemarkeerd. Versie 3.2.0 heeft de updater zelf nog niet: de eerste APK met updater moet nog
-  één keer met de hand worden geïnstalleerd.
+- Voorwaarde voor een release: tag met het versienummer (`v3.4.0`), de getekende APK als bijlage, niet als
+  pre-release gemarkeerd en als "latest" gepubliceerd. 3.3.0 is de eerste APK met de updater: wie 3.1.1 of
+  3.2.0 heeft, installeert 3.3.0 nog één keer met de hand (gegevens blijven behouden). Vanaf 3.3.0 meldt de
+  app elke volgende release zelf.
 
 ### Overige schermen
 - **Vandaag:** begroeting, "Praat met Dr. Lotte", voorstel per dagdeel, weekoverzicht, check-in.
@@ -85,7 +86,7 @@ Tijdens het oefenen is het scherm donker met alleen een voortgangsring en Pauzer
 - **Vipassana:** de drie sessies, banner "Eerste keer Anapana? Laat Dr. Lotte het uitleggen", bronvermelding VRI.
 - **Dagboek:** stemmings-check-ins (score 1–10, gevoel, notitie), grafiek, geoefende sessies.
 - **Instellingen:** naam, "ogen dicht"-opties, app-icoon (Klassiek / Nacht / Rustig), dagelijkse herinnering,
-  koptelefoon. Sinds 01-12-2026 (na 3.2.0) staat er niets meer over ElevenLabs of de agent-ID: de agent is
+  koptelefoon. Sinds 3.3.0 (01-12-2026) staat er niets meer over ElevenLabs of de agent-ID: de agent is
   vaste configuratie (`AGENT_ID` in `app/.../voice/Agent.kt` en `web/src/voice/agent.ts`). Een agent-ID of
   API-sleutel die een oudere versie bewaarde, wordt bij het starten verwijderd (Android: `drlotte.json`,
   web: `localStorage`, ook bij het terugzetten van een kopie). Foutmeldingen noemen alleen nog Lotte.
@@ -123,7 +124,7 @@ dr-lotte/
 │   ├── elevenlabs-agent.md       Live prompt, placeholders en tool-omschrijving van de agent
 │   ├── handover_dr_lotte_v3_0.md Oorspronkelijke opdracht v3.0
 │   └── rustpunt-v2-inventaris.md Wat er uit de v2-APK en v2-agent gehaald is
-├── releases/                     rustpunt-v2.0.apk, dr-lotte-v3.0.apk, -v3.1.apk, -v3.1.1.apk, -v3.2.0.apk
+├── releases/                     rustpunt-v2.0.apk, dr-lotte-v3.0.apk, -v3.1.apk, -v3.1.1.apk, -v3.2.0.apk, -v3.3.0.apk
 ├── tools/voice_lines.py          Bron van alle gesproken teksten (genereert voice_lines.json)
 ├── web/                          iPhone-web-app (Preact + TypeScript + Vite)
 │   ├── scripts/                  sync-assets (clips/JSON uit app/), make-icons, e2e (Playwright)
@@ -132,7 +133,7 @@ dr-lotte/
 │   ├── src/session/              sequencer, session (tijdlijn-loop), audio (Web Audio, klank), wake
 │   ├── src/voice/conversation.ts ElevenLabs WebSocket, microfoon, client tools
 │   ├── src/ui/                   style.css (v2-palet), components, screens
-│   └── test/sequencer.test.ts    Dezelfde 10 controles als SequencerTest
+│   └── test/                     sequencer (11), memory (8), store (3)
 └── app/src/
     ├── main/
     │   ├── AndroidManifest.xml   Activity + 3 launcher-aliases, SessionService (mediaPlayback)
@@ -153,7 +154,8 @@ dr-lotte/
     │   │   ├── update/           UpdateChecker (GitHub-release, versievergelijking), Updater (download, installatie)
     │   │   └── ui/               theme, components (LotteFace, ademcirkel…), screens, Screen (routes)
     │   └── res/                  Iconen (classic/night/calm), Nunito, kleuren licht/donker, strings
-    └── test/                     SequencerTest (10), ScreenshotTest (13, Robolectric)
+    └── test/                     SequencerTest (10), ScreenshotTest (16), SessionMemoryTest (8),
+                                  UpdateCheckerTest (8), StoreTest (3); Robolectric
 ```
 
 Niet in git (staan in `.gitignore`): `dr-lotte-release.jks`, `keystore.properties`, `local.properties`.
@@ -199,7 +201,7 @@ niet overgenomen (andere app-sandbox, v2 heeft geen export).
 
 - Vereist JDK 17+ en Android SDK 36; release-signing via `keystore.properties` (zie README).
 - Robolectric-schermafdrukken offline: zet `ROBOLECTRIC_DEPS_DIR` naar een map met het android-all-jar.
-- Laatste run (na 3.2.0): 45/45 tests geslaagd (tijdlijn, ademritme met echte cliplengtes,
+- Laatste run (3.3.0, 01-12-2026): 45/45 tests geslaagd (tijdlijn, ademritme met echte cliplengtes,
   doelregel, clipdekking, 16 schermafdrukken en schermcontroles in licht en donker waaronder de
   updatemelding en een controle dat de instellingen geen agent, agent-ID of ElevenLabs tonen, 8 voor het
   sessiegeheugen, 8 voor de updater en 3 voor de opslag in Robolectric). Het sessiegeheugen controleert ook dat elke
@@ -213,7 +215,7 @@ iPhone:
 cd web && npm install && npm test && npm run build && node scripts/e2e.mjs
 ```
 
-- 22/22 unittests (zelfde controles als Android: 8 voor het sessiegeheugen, 3 voor de opslag zonder agent-ID).
+- 3.3.0 (01-12-2026): 22/22 unittests en end-to-end geslaagd (zelfde controles als Android: 8 voor het sessiegeheugen, 3 voor de opslag zonder agent-ID).
 - End-to-end controleert ook dat het instellingenscherm geen agent, agent-ID of ElevenLabs toont.
 - End-to-end in Chromium met iPhone-emulatie: alle schermen, een volledige box-ademhaling met echte
   clips (12 aanwijzingen binnen 50 ms op het ritme, intro → doel → oefening → afronding, opgeslagen),
@@ -232,7 +234,8 @@ cd web && npm install && npm test && npm run build && node scripts/e2e.mjs
 | Dr. Lotte 3.0.0 | `ff76ecb` | `v3.0.0` | tag ontbreekt nog |
 | Dr. Lotte 3.1.0 | `c1b6f5e` | `v3.1.0` | release `v3.1.0` met APK, tag op `9a73a98` (zelfde app, alleen README nadien gewijzigd) |
 | Dr. Lotte 3.1.1 | `d87c600` | — | nog geen tag of release; APK in `releases/` |
-| Dr. Lotte 3.2.0 | `4ba9988` | `v3.2.0` | tag nog niet op GitHub (push van tags geweigerd vanuit de cloudsessie); APK in `releases/` |
+| Dr. Lotte 3.2.0 | `4ba9988` | `v3.2.0` | release `v3.2.0` met APK, tag op `4ba9988` |
+| Dr. Lotte 3.3.0 | release-commit van 01-12-2026 | `v3.3.0` | tag en release nog aan te maken via de website (doel: `main`); APK in `releases/` |
 
 Commits gebruiken het GitHub-noreply-adres. Tags en releases kunnen vanuit de cloudsessie niet
 gemaakt worden; dat gaat via de GitHub-website.
@@ -245,7 +248,13 @@ gemaakt worden; dat gaat via de GitHub-website.
 - v2 gearchiveerd, v3.0 en v3.1 gebouwd, getekend en op GitHub.
 - 3.2.0 (versionCode 6, 30-11-2026): sessiegeheugen, eigen openingszin van Lotte, naam "Lotte" in plaats van
   "dr. Lotte". Getekend met dezelfde sleutel als 3.1.1 (certificaat SHA-256 `0cba5d1f…02e2c9`), installeert
-  dus over 3.1.1 heen. 11.332.844 bytes.
+  dus over 3.1.1 heen. 11.332.844 bytes. Release `v3.2.0` met APK staat op GitHub.
+- 3.3.0 (versionCode 7, 01-12-2026): in-app update via GitHub Releases en instellingen zonder ElevenLabs of
+  agent-ID (de agent is vaste configuratie). Sessiegeheugen, dynamische variabelen en de naam "Lotte" uit
+  3.2.0 ongewijzigd. Zelfde sleutel (SHA-256 `0cba5d1f…02e2c9`, APK Signature Scheme v2), installeert dus
+  over 3.1.1 en 3.2.0 heen. `releases/dr-lotte-v3.3.0.apk`: 11.349.820 bytes, SHA-256
+  `265bbee46f3a7a8e84012ce656a176f23c09bd821c900e6d71c7b3cd35d4822e`. Gecontroleerd met `apksigner` en
+  `aapt2` (`nl.drlotte.app`, versionCode 7, 3.3.0, targetSdk 35, `REQUEST_INSTALL_PACKAGES`).
 - ElevenLabs-agent live in lijn met 3.2.0: prompt (7051 tekens, gelijk aan `docs/elevenlabs-agent.md`),
   placeholders `laatste_sessie`, `moment_van_de_dag` en `sessions_done` op `onbekend`, overschrijfbaar
   welkomstbericht aan. Versie 3.1.1 blijft werken met het vaste welkomstbericht.
@@ -264,8 +273,9 @@ automatisch gepubliceerd).
 - Afspelen van de clips en het ademritme op het gehoor.
 - Doorlopen van een sessie bij vergrendeld scherm (10 minuten).
 - Overgang gesprek → oefening → nagesprek, en het live gesprek met Lotte.
-- In-app update: met de eerstvolgende release (bijv. 3.3.0) op een toestel met de vorige versie, inclusief
-  het toestemmingsscherm en het installatiescherm van Android.
+- Eerste handmatige installatie van 3.3.0 over 3.2.0 heen (gegevens behouden).
+- In-app update: met de eerstvolgende release (bijv. 3.4.0) op een toestel met 3.3.0, inclusief het
+  toestemmingsscherm en het installatiescherm van Android.
 
 **Aandachtspunten**
 - De web-app is openbaar; de agent-ID staat in de JavaScript. Zonder authenticatie op de agent kan

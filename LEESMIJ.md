@@ -1,6 +1,6 @@
 # Dr. Lotte – LEESMIJ
 
-**Wat en voor wie.** Nederlandstalige ademhalings- en meditatiecoach voor wie met de ogen dicht wil oefenen. Je praat met Lotte; zij kiest een oefening en begeleidt die volledig met haar stem. Opvolger van Rustpunt 2.0; Android en iPhone; versie 3.2.0. Altijd in beeld: *Dr. Lotte is een digitale coach voor ademhalings- en aandachtsoefeningen en vervangt geen medisch advies.*
+**Wat en voor wie.** Nederlandstalige ademhalings- en meditatiecoach voor wie met de ogen dicht wil oefenen. Je praat met Lotte; zij kiest een oefening en begeleidt die volledig met haar stem. Opvolger van Rustpunt 2.0; Android en iPhone; versie 3.3.0. Altijd in beeld: *Dr. Lotte is een digitale coach voor ademhalings- en aandachtsoefeningen en vervangt geen medisch advies.*
 
 ## Bestanden
 

@@ -1,67 +1,37 @@
-# Dr. Lotte 3.1
+# Dr. Lotte – LEESMIJ
 
-Ademhalings- en meditatie-app voor Android en iPhone, opvolger van **Rustpunt 2.0**.
+**Wat en voor wie.** Nederlandstalige ademhalings- en meditatiecoach voor wie met de ogen dicht wil oefenen. Je praat met Lotte; zij kiest een oefening en begeleidt die volledig met haar stem. Opvolger van Rustpunt 2.0; Android en iPhone; versie 3.2.0. Altijd in beeld: *Dr. Lotte is een digitale coach voor ademhalings- en aandachtsoefeningen en vervangt geen medisch advies.*
 
-Nieuw in dit project? Begin bij [`LEESMIJ.md`](LEESMIJ.md).
+## Bestanden
 
-## Nieuw in 3.1
+| Pad | Waarvoor |
+|---|---|
+| `app/` | Android-app (Kotlin, Compose): `content/` oefeningen, `session/` tijdlijn, `voice/` gesprek, `ui/` schermen |
+| `app/src/main/assets/` | Gedeelde inhoud: teksten en 119 clips in `audio/`; bron van de teksten is `tools/voice_lines.py` |
+| `web/` | iPhone-web-app (Preact, TypeScript); gebruikt bij het bouwen de inhoud uit `app/` |
+| `releases/` | Getekende APK's per versie |
+| `docs/` | `STATUS.md` (detail), `elevenlabs-agent.md` (prompt en instellingen agent), opdracht v3, inventaris Rustpunt 2.0 |
+| *niet in git* | Signing key `dr-lotte-release.jks` + `keystore.properties`: Google Drive, map Mindfulness |
 
-- **Ogen dicht, alleen stem.** Dr. Lotte begeleidt élke oefening met haar stem: de vijf ademritmes
-  , de zeven korte oefeningen, de stille
-  zit (met slotklank) en Vipassana & Anapana.
-- **Doel uitleggen.** Bij de eerste sessie van een oefening legt ze het doel uit; 
-- **Hands-free.** De app opent in een gesprek; Dr. Lotte kiest samen met je een oefening en start ze
-  zelf. Na afloop komt ze terug voor een kort nagesprek.
-- **Vormgeving en icoon: het v2-kleurenpalet (crème, marineblauw, koningsblauw,
-  mint, zon), donkere modus in nachtblauw, Nunito. App-icoon kiesbaar in Instellingen: Klassiek (v2),
-  Nacht of Rustig (3.0).
+Diensten: GitHub `frensv-cmd/dr-lotte` · Netlify `dr-lotte` (gekoppeld aan `main`) · ElevenLabs-agent `agent_7401m8cjtjfye7z85jfzvmekh0ck`, stem Cristina, client tools `start_guided_session` en `log_mood`.
 
-> Dr. Lotte is een digitale coach voor ademhalings- en aandachtsoefeningen en vervangt geen medisch advies.
+## Vaste werkwijze
 
-## Installeren
+- Nederlands en bondig, zonder inleidende of afsluitende zinnen. Android en web lopen gelijk: wijzig altijd beide.
+- Tekst wijzigen in `tools/voice_lines.py`, daarna die clip opnieuw maken (ElevenLabs `eleven_v4`, stem Cristina, MP3 64 kbps mono).
+- Eerst testen, dan pushen: `./gradlew testDebugUnitTest assembleRelease` en `cd web && npm test`.
+- Nieuwe versie: `versionCode` +1 (`app/build.gradle.kts`, `web/package.json`), APK in `releases/`, notitie in `docs/STATUS.md`.
+- Commits met het GitHub-noreply-adres, nooit sleutels of wachtwoorden. Push naar `main` publiceert de web-app; een GitHub-release maakt de eigenaar zelf.
 
-Download de APK van de laatste release (of uit `releases/`) op je Android-toestel en sta
-"installeren uit onbekende bronnen" toe. Versie 3.1 installeert als update over 3.0; Rustpunt 2.0
-(`be.rustpunt`) blijft daarnaast bestaan.
+## Startzin
 
-## iPhone
+> Lees `LEESMIJ.md` en `docs/STATUS.md` en werk verder aan Dr. Lotte volgens de vaste werkwijze. Zeg eerst in twee zinnen welke versie er staat en wat er openstaat.
 
-Dr. Lotte draait op de iPhone als web-app: **https://dr-lotte.netlify.app**
+## Terugzetten in een nieuw project
 
-1. Open het adres in **Safari**.
-2. Tik op **Deel** en kies **Zet op beginscherm**. Dr. Lotte opent dan als een app, schermvullend.
-3. Geef de microfoon toestemming bij het eerste gesprek.
-
-Zelfde stem, clips, oefeningen, doel-uitleg en agent als op Android. 
-Verschillen met Android, door wat iOS een web-app toestaat:
-
-- Bij openen is één tik nodig voor geluid en microfoon (iOS-regel). Daarna gaat alles met de stem.
-- Tijdens een oefening blijft het scherm aan en donker; vergrendelen pauzeert de oefening
-  (één tik om verder te gaan).
-- De dagelijkse herinnering gaat via een agenda-afspraak (`.ics`) in plaats van een melding.
-- Gegevens staan alleen in de app op de iPhone; in Instellingen kan je een kopie bewaren en terugzetten.
-- Het app-icoon geldt zoals gekozen op het moment van "Zet op beginscherm".
-
-## Wat zit erin
-
-- **Vandaag**: begroeting, gesprek met Dr. Lotte, voorstel per dagdeel, weekoverzicht, check-in.
-- **Ademhaling**: de vijf ademritmes uit v2 met ademcirkel, zeven korte oefeningen, stille timer.
-- **Vipassana & Anapana** (nieuw): Mini-Anapana 10 min, Anapana Verdieping 20 min, Metta 10 min.
--  Dr. Lotte spreekt alles in het Nederlands;
-  geen muziek, geen externe Goenka-audio. Banner "Eerste keer Anapana?" opent een uitleggesprek,
-  na afloop kan een kort nagesprek.
-- **Dagboek**: stemmings-check-ins (ook die Dr. Lotte tijdens een gesprek noteert) en geoefende sessies.
-- **Gesprek met Dr. Lotte**: realtime spraak (of typen) (ademcirkel, oefenstappen, stille timer, stemming noteren).
-
-
-## Versies
-
-| | Rustpunt 2.0 | Dr. Lotte 3.0 |
-|---|---|---|
-| applicationId | `be.rustpunt` | `nl.drlotte.app` (naast elkaar installeerbaar) |
-| versionCode / Name | 2 / 2.0.0 | 3 / 3.0.0 → 4 / 3.1.0 → 5 / 3.1.1 → 6 / 3.2.0 |
-| APK | `releases/rustpunt-v2.0.apk` | `releases/dr-lotte-v3.0.apk`, `releases/dr-lotte-v3.1.apk`, `releases/dr-lotte-v3.1.1.apk`, `releases/dr-lotte-v3.2.0.apk` |
-| Git-tag | `v2.0.0` | `v3.0.0`, `v3.1.0`, `v3.2.0` |
-
-Android-app heeft een eigen afgeschermde
-opslag, en v2 heeft geen exportfunctie. 
+1. `git clone https://github.com/frensv-cmd/dr-lotte.git`, of kies de repo bij een nieuwe Claude Code-sessie.
+2. Zet de signing key uit Drive (map Mindfulness) in de hoofdmap; zonder sleutel geen updates.
+3. Bouwen: Android met JDK 17+ en SDK 36 via `./gradlew assembleRelease`; web met Node 22 via `cd web && npm install && npm run build`.
+4. Nieuw Netlify-project: koppel de repo met basismap `web` en zet de bezoekersbeveiliging uit.
+5. Nieuwe agent: dupliceer de bestaande in ElevenLabs en vervang `AGENT_ID` in `voice/Agent.kt` (app) en `web/src/voice/agent.ts`.
+6. Controle: installeer de APK, open de web-app en voer één gesprek met Lotte.

@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
@@ -65,6 +64,8 @@ data class TalkState(
  * Real-time voice conversation with Dr. Lotte on ElevenLabs Conversational AI, over the
  * same WebSocket protocol and client tools as Rustpunt 2.0.
  */
+private val CONVERSATION_URL = "wss://api.elevenlabs.io/v1/convai/conversation?agent_id=" + URLEncoder.encode(AGENT_ID, "UTF-8")
+
 class LotteConversation(
     private val entry: EntryPoint,
     private val textOnly: Boolean,
@@ -94,29 +95,8 @@ class LotteConversation(
     private var closedByUs = false
 
     fun start() = scope.launch {
-        val data = Store.data.value
-        if (data.agentId.isBlank()) return@launch fail("Er is nog geen ElevenLabs agent-ID ingesteld.")
-        val url = runCatching { withContext(Dispatchers.IO) { resolveUrl(data.agentId.trim(), data.apiKey.trim()) } }
-            .getOrElse { return@launch fail(it.message ?: "Geen verbinding met ElevenLabs. Controleer je internetverbinding.") }
         player = PcmPlayer()
-        ws = http.newWebSocket(Request.Builder().url(url).build(), listener)
-    }
-
-    private fun resolveUrl(agentId: String, apiKey: String): String {
-        val enc = URLEncoder.encode(agentId, "UTF-8")
-        if (apiKey.isEmpty()) return "wss://api.elevenlabs.io/v1/convai/conversation?agent_id=$enc"
-        val req = Request.Builder()
-            .url("https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=$enc")
-            .header("xi-api-key", apiKey).build()
-        val resp = try { http.newCall(req).execute() } catch (e: Exception) {
-            throw IllegalStateException("Geen verbinding met ElevenLabs. Controleer je internetverbinding.")
-        }
-        resp.use {
-            if (!it.isSuccessful) throw IllegalStateException("ElevenLabs weigerde de sessie (code ${it.code}). Controleer agent-ID en API-sleutel.")
-            val body = it.body?.string().orEmpty()
-            return runCatching { json.parseToJsonElement(body).jsonObject["signed_url"]?.jsonPrimitive?.contentOrNull }.getOrNull()
-                ?: throw IllegalStateException("ElevenLabs gaf geen sessie-adres terug.")
-        }
+        ws = http.newWebSocket(Request.Builder().url(CONVERSATION_URL).build(), listener)
     }
 
     private val listener = object : WebSocketListener() {
@@ -139,9 +119,9 @@ class LotteConversation(
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
             scope.launch {
                 if (closedByUs) return@launch
-                if (response != null && response.code in 400..499) fail("ElevenLabs weigerde de sessie (code ${response.code}). Controleer agent-ID en API-sleutel.")
-                else if (!ready) fail("Geen verbinding met ElevenLabs. Controleer je internetverbinding.")
-                else fail("De verbinding met Dr. Lotte werd onderbroken.")
+                if (response != null && response.code in 400..499) fail("Lotte is nu niet bereikbaar. Probeer het straks opnieuw.")
+                else if (!ready) fail("Geen verbinding met Lotte. Controleer je internetverbinding.")
+                else fail("De verbinding met Lotte werd onderbroken.")
             }
         }
     }

@@ -44,6 +44,9 @@ try {
   await page.getByRole('button', { name: 'Instellingen' }).click()
   await page.getByText('App-icoon').waitFor()
   await shot('06-instellingen')
+  const settingsText = await page.locator('body').innerText()
+  const inputs = await page.locator('input').evaluateAll((els) => els.map((e) => e.value).join(' '))
+  check(!/agent_|ElevenLabs|Agent-ID|standaard-agent/i.test(settingsText + ' ' + inputs), 'settings show no voice agent or agent ID')
   await page.getByRole('button', { name: 'Terug' }).click()
 
   // A full voice-guided session: box breathing, 3 cycles, first time (with purpose).

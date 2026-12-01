@@ -4,6 +4,7 @@ import { rememberConversation } from '../data/memory'
 import { addMood, getData } from '../data/store'
 import { audioContext, setAudioSession } from '../session/audio'
 import { keepAwake, releaseAwake } from '../session/wake'
+import { AGENT_ID } from './agent'
 import { initMessage, openingFor, type EntryPoint } from './init'
 import { stripVoiceTags } from './text'
 
@@ -51,8 +52,6 @@ export class LotteConversation {
 
   /** Call from a tap when possible (microphone permission and audio unlock). */
   async start() {
-    const agentId = getData().agentId.trim()
-    if (!agentId) return this.fail('Er is nog geen ElevenLabs agent-ID ingesteld.')
     void keepAwake()
     if (!this.textOnly) {
       try {
@@ -66,7 +65,7 @@ export class LotteConversation {
       }
     }
     if (this.closedByUs) return this.releaseMic()
-    const ws = new WebSocket(`wss://api.elevenlabs.io/v1/convai/conversation?agent_id=${encodeURIComponent(agentId)}`)
+    const ws = new WebSocket(`wss://api.elevenlabs.io/v1/convai/conversation?agent_id=${encodeURIComponent(AGENT_ID)}`)
     this.ws = ws
     ws.onopen = () => {
       const d = getData()
@@ -75,10 +74,10 @@ export class LotteConversation {
       this.opening = openingFor(this.entry, d, now)
     }
     ws.onmessage = (e) => { try { this.handle(JSON.parse(e.data as string)) } catch { /* ignore malformed */ } }
-    ws.onerror = () => { if (!this.closedByUs) this.fail(this.ready ? 'De verbinding met Dr. Lotte werd onderbroken.' : 'Geen verbinding met ElevenLabs. Controleer je internetverbinding.') }
+    ws.onerror = () => { if (!this.closedByUs) this.fail(this.ready ? 'De verbinding met Lotte werd onderbroken.' : 'Geen verbinding met Lotte. Controleer je internetverbinding.') }
     ws.onclose = (e) => {
       if (this.closedByUs || this.state.status === 'ERROR') return
-      if (!this.ready && e.code >= 4000) this.fail('ElevenLabs weigerde de sessie. Controleer de agent-ID in Instellingen.')
+      if (!this.ready && e.code >= 4000) this.fail('Lotte is nu niet bereikbaar. Probeer het straks opnieuw.')
       else this.end()
     }
   }

@@ -1,8 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
 
-/** Agent on ElevenLabs that speaks as Dr. Lotte (same as the Android app). */
-export const DEFAULT_AGENT_ID = 'agent_7401m8cjtjfye7z85jfzvmekh0ck'
-
 export interface MoodEntry { timestamp: number; score: number; feeling: string; note: string; source: 'app' | 'lotte' }
 export interface PracticeEntry { timestamp: number; exerciseId: string; title: string; durationSec: number; completed: boolean }
 
@@ -13,7 +10,6 @@ export interface AppData {
   moods: MoodEntry[]
   practices: PracticeEntry[]
   reminderHour: number
-  agentId: string
   headphones: boolean
   seenAnapanaGuide: boolean
   /** Open straight into a spoken conversation (one tap on iPhone). */
@@ -27,15 +23,31 @@ export interface AppData {
 
 const defaults: AppData = {
   schemaVersion: 4, userName: '', onboarded: false, moods: [], practices: [], reminderHour: 19,
-  agentId: DEFAULT_AGENT_ID, headphones: false, seenAnapanaGuide: false, autoTalk: true, autoCheckIn: true, appIcon: 'CLASSIC', micGranted: false,
+  headphones: false, seenAnapanaGuide: false, autoTalk: true, autoCheckIn: true, appIcon: 'CLASSIC', micGranted: false,
 }
 
 const KEY = 'drlotte.v3'
 
+/** Keys that older versions stored but that are no longer settings (the voice agent is fixed now). */
+const LEGACY_KEYS = ['agentId', 'apiKey']
+
+/** Drops [LEGACY_KEYS]; true when there was something to drop. */
+function withoutLegacy(o: Record<string, unknown>): boolean {
+  let found = false
+  for (const k of LEGACY_KEYS) if (k in o) { delete o[k]; found = true }
+  return found
+}
+
 function read(): AppData {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return { ...defaults, ...JSON.parse(raw) }
+    if (raw) {
+      const stored = JSON.parse(raw) as Record<string, unknown>
+      const legacy = withoutLegacy(stored)
+      const d = { ...defaults, ...stored } as AppData
+      if (legacy) localStorage.setItem(KEY, JSON.stringify(d))
+      return d
+    }
   } catch { /* private mode or blocked storage: start fresh */ }
   return { ...defaults }
 }
@@ -82,6 +94,7 @@ export function importJson(text: string): boolean {
   try {
     const parsed = JSON.parse(text)
     if (typeof parsed !== 'object' || !Array.isArray(parsed.moods) || !Array.isArray(parsed.practices)) return false
+    withoutLegacy(parsed)
     update(() => ({ ...defaults, ...parsed }))
     return true
   } catch { return false }

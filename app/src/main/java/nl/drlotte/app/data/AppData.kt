@@ -2,9 +2,6 @@ package nl.drlotte.app.data
 
 import kotlinx.serialization.Serializable
 
-/** Agent on ElevenLabs that speaks as Dr. Lotte (v3 prompt incl. Anapana/Metta rules). */
-const val DEFAULT_AGENT_ID = "agent_7401m8cjtjfye7z85jfzvmekh0ck"
-
 @Serializable
 data class AppData(
     val schemaVersion: Int = 4,
@@ -14,8 +11,6 @@ data class AppData(
     val practices: List<PracticeEntry> = emptyList(),
     val reminderEnabled: Boolean = false,
     val reminderHour: Int = 19,
-    val agentId: String = DEFAULT_AGENT_ID,
-    val apiKey: String = "",
     val headphones: Boolean = false,
     val seenAnapanaGuide: Boolean = false,
     /** Open straight into a spoken conversation with Dr. Lotte when the app starts. */

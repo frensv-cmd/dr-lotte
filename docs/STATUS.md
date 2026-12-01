@@ -85,7 +85,10 @@ Tijdens het oefenen is het scherm donker met alleen een voortgangsring en Pauzer
 - **Vipassana:** de drie sessies, banner "Eerste keer Anapana? Laat Dr. Lotte het uitleggen", bronvermelding VRI.
 - **Dagboek:** stemmings-check-ins (score 1–10, gevoel, notitie), grafiek, geoefende sessies.
 - **Instellingen:** naam, "ogen dicht"-opties, app-icoon (Klassiek / Nacht / Rustig), dagelijkse herinnering,
-  koptelefoon, ElevenLabs agent-ID en optionele API-sleutel.
+  koptelefoon. Sinds 01-12-2026 (na 3.2.0) staat er niets meer over ElevenLabs of de agent-ID: de agent is
+  vaste configuratie (`AGENT_ID` in `app/.../voice/Agent.kt` en `web/src/voice/agent.ts`). Een agent-ID of
+  API-sleutel die een oudere versie bewaarde, wordt bij het starten verwijderd (Android: `drlotte.json`,
+  web: `localStorage`, ook bij het terugzetten van een kopie). Foutmeldingen noemen alleen nog Lotte.
 - **Dagelijkse herinnering** (WorkManager), alleen als je die dag nog niet geoefend hebt.
 
 ### iPhone (web-app)
@@ -99,7 +102,6 @@ client tools) zijn 1-op-1 overgezet; clips en JSON komen bij het bouwen uit `app
 | Oefening loopt door bij vergrendeld scherm (voorgrondservice) | Scherm blijft aan en donker (Wake Lock, met terugval op een stil videootje); vergrendelen pauzeert, één tik gaat verder |
 | Dagelijkse melding (WorkManager) | Agenda-afspraak (`.ics`) met melding, elke dag op het gekozen uur |
 | Icoon wisselen in de app | Icoon kiezen vóór "Zet op beginscherm" |
-| Optionele API-sleutel | Niet in de web-app (een sleutel in de browser is niet af te schermen) |
 | — | Kopie van je gegevens bewaren en terugzetten; alle clips offline bewaren (ongeveer 10 MB) |
 
 ### Vormgeving
@@ -157,8 +159,8 @@ dr-lotte/
 Niet in git (staan in `.gitignore`): `dr-lotte-release.jks`, `keystore.properties`, `local.properties`.
 
 ### Gegevensopslag (`drlotte.json`, app-privé)
-naam, onboarding, stemmingen, oefensessies (id, titel, duur, afgerond), herinnering aan/uur, agent-ID,
-API-sleutel, koptelefoon, auto-gesprek, auto-nagesprek, gekozen icoon. Gegevens uit Rustpunt 2.0 worden
+naam, onboarding, stemmingen, oefensessies (id, titel, duur, afgerond), herinnering aan/uur,
+koptelefoon, auto-gesprek, auto-nagesprek, gekozen icoon. Gegevens uit Rustpunt 2.0 worden
 niet overgenomen (andere app-sandbox, v2 heeft geen export).
 
 ---
@@ -197,9 +199,10 @@ niet overgenomen (andere app-sandbox, v2 heeft geen export).
 
 - Vereist JDK 17+ en Android SDK 36; release-signing via `keystore.properties` (zie README).
 - Robolectric-schermafdrukken offline: zet `ROBOLECTRIC_DEPS_DIR` naar een map met het android-all-jar.
-- Laatste run (na 3.2.0, met updater): 41/41 tests geslaagd (tijdlijn, ademritme met echte cliplengtes,
-  doelregel, clipdekking, 15 schermafdrukken in licht en donker waaronder de updatemelding, 8 voor het
-  sessiegeheugen en 8 voor de updater in Robolectric). Het sessiegeheugen controleert ook dat elke
+- Laatste run (na 3.2.0): 45/45 tests geslaagd (tijdlijn, ademritme met echte cliplengtes,
+  doelregel, clipdekking, 16 schermafdrukken en schermcontroles in licht en donker waaronder de
+  updatemelding en een controle dat de instellingen geen agent, agent-ID of ElevenLabs tonen, 8 voor het
+  sessiegeheugen, 8 voor de updater en 3 voor de opslag in Robolectric). Het sessiegeheugen controleert ook dat elke
   `{{variabele}}` uit de live prompt in `docs/elevenlabs-agent.md` wordt meegestuurd; de updater dekt
   versievergelijking, releases zonder APK of van elders, netwerkfouten, Later, de toestemming, de download
   naar de cache en het installatie-intent.
@@ -210,7 +213,8 @@ iPhone:
 cd web && npm install && npm test && npm run build && node scripts/e2e.mjs
 ```
 
-- 19/19 unittests (zelfde controles als Android, waarvan 8 voor het sessiegeheugen).
+- 22/22 unittests (zelfde controles als Android: 8 voor het sessiegeheugen, 3 voor de opslag zonder agent-ID).
+- End-to-end controleert ook dat het instellingenscherm geen agent, agent-ID of ElevenLabs toont.
 - End-to-end in Chromium met iPhone-emulatie: alle schermen, een volledige box-ademhaling met echte
   clips (12 aanwijzingen binnen 50 ms op het ritme, intro → doel → oefening → afronding, opgeslagen),
   doelregel bij tweede keer, donkere modus.

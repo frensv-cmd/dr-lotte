@@ -21,7 +21,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.Image
@@ -44,7 +42,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import nl.drlotte.app.AppIcon
 import nl.drlotte.app.Nav
-import nl.drlotte.app.data.DEFAULT_AGENT_ID
 import nl.drlotte.app.data.Store
 import nl.drlotte.app.reminder.Reminders
 import nl.drlotte.app.ui.components.DisclaimerFooter
@@ -57,8 +54,6 @@ fun SettingsScreen(nav: Nav) {
     val ctx = LocalContext.current
     val data by Store.data.collectAsStateWithLifecycle()
     var name by remember { mutableStateOf(data.userName) }
-    var agent by remember { mutableStateOf(data.agentId) }
-    var key by remember { mutableStateOf(data.apiKey) }
     val askNotif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     fun setReminder(enabled: Boolean, hour: Int) {
@@ -151,18 +146,6 @@ fun SettingsScreen(nav: Nav) {
                     Switch(data.headphones, { v -> Store.update { it.copy(headphones = v) } })
                 }
             }
-
-            SectionTitle("ElevenLabs-verbinding")
-            Text("Dr. Lotte draait als agent op ElevenLabs. De standaard-agent is al ingevuld.", color = Muted, style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(agent, { agent = it; Store.update { d -> d.copy(agentId = it.trim()) } },
-                label = { Text("Agent-ID") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            if (agent != DEFAULT_AGENT_ID) TextButton(onClick = { agent = DEFAULT_AGENT_ID; Store.update { it.copy(agentId = DEFAULT_AGENT_ID) } }) {
-                Text("Standaard-agent herstellen")
-            }
-            OutlinedTextField(key, { key = it; Store.update { d -> d.copy(apiKey = it.trim()) } },
-                label = { Text("API-sleutel (optioneel)") }, singleLine = true,
-                visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-            Text("Alleen nodig als je de agent privé hebt gezet op ElevenLabs.", color = Muted, style = MaterialTheme.typography.bodySmall)
 
             SectionTitle("Over Dr. Lotte")
             val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "" }

@@ -22,23 +22,32 @@ object Store {
     fun init(context: Context) {
         if (::file.isInitialized) return
         file = File(context.filesDir, "drlotte.json")
-        _data.value = read(file) ?: AppData()
+        _data.value = load(file)
     }
 
-    private fun read(f: File): AppData? = runCatching {
-        if (f.exists()) json.decodeFromString(AppData.serializer(), f.readText()) else null
-    }.getOrNull()
+    /** Keys that older versions stored but that are no longer settings (the voice agent is fixed now). */
+    private val LEGACY_KEYS = listOf("agentId", "apiKey")
+
+    /** Reads [f]; a file that still holds [LEGACY_KEYS] is written back without them. */
+    internal fun load(f: File): AppData {
+        val raw = runCatching { if (f.exists()) f.readText() else null }.getOrNull() ?: return AppData()
+        val d = runCatching { json.decodeFromString(AppData.serializer(), raw) }.getOrNull() ?: return AppData()
+        if (LEGACY_KEYS.any { "\"$it\"" in raw }) runCatching { write(f, d) }
+        return d
+    }
 
     fun update(block: (AppData) -> AppData) {
         _data.update(block)
         persist(_data.value)
     }
 
+    private fun persist(d: AppData) = write(file, d)
+
     @Synchronized
-    private fun persist(d: AppData) {
-        val tmp = File(file.parentFile, file.name + ".tmp")
+    private fun write(f: File, d: AppData) {
+        val tmp = File(f.parentFile, f.name + ".tmp")
         tmp.writeText(json.encodeToString(AppData.serializer(), d))
-        if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+        if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
     }
 
     fun addMood(score: Int, feeling: String, note: String = "", source: String = "app") = update {

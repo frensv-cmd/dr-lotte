@@ -19,7 +19,7 @@ class MemoryStorage {
 
 const data: AppData = {
   schemaVersion: 4, userName: 'Sam', onboarded: true, moods: [], practices: [], reminderHour: 19,
-  agentId: 'agent', headphones: false, seenAnapanaGuide: false, autoTalk: true, autoCheckIn: true, appIcon: 'CLASSIC', micGranted: true,
+  headphones: false, seenAnapanaGuide: false, autoTalk: true, autoCheckIn: true, appIcon: 'CLASSIC', micGranted: true,
 }
 const vars = (m: ReturnType<typeof initMessage>) => m.dynamic_variables as Record<string, unknown>
 

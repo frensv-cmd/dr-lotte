@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
 import type { Nav } from '../../app'
 import clips from '../../generated/clips.json'
-import { DEFAULT_AGENT_ID, exportJson, importJson, update, useData } from '../../data/store'
+import { exportJson, importJson, update, useData } from '../../data/store'
 import { BackBar, Disclaimer, ToggleRow } from '../components'
 
 export const APP_ICONS = [
@@ -134,12 +134,6 @@ export function SettingsScreen({ nav }: { nav: Nav }) {
           </div>
           {importMsg && <p class="small">{importMsg}</p>}
         </div>
-
-        <p class="section">ElevenLabs-verbinding</p>
-        <p class="muted small">Dr. Lotte draait als agent op ElevenLabs. De standaard-agent is al ingevuld.</p>
-        <input class="field" aria-label="Agent-ID" value={data.agentId}
-          onInput={(e) => { const v = (e.target as HTMLInputElement).value; update((d) => ({ ...d, agentId: v.trim() })) }} />
-        {data.agentId !== DEFAULT_AGENT_ID && <button class="btn text" onClick={() => update((d) => ({ ...d, agentId: DEFAULT_AGENT_ID }))}>Standaard-agent herstellen</button>}
 
         <p class="section">Over Dr. Lotte</p>
         <p class="muted">Versie {__APP_VERSION__} voor iPhone · opvolger van Rustpunt 2.0</p>

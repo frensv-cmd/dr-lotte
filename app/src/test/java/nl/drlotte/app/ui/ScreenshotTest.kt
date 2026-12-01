@@ -4,7 +4,11 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import nl.drlotte.app.Nav
 import nl.drlotte.app.data.MoodEntry
@@ -61,6 +65,10 @@ class ScreenshotTest {
     private fun shot(name: String, dark: Boolean = false, content: @Composable (Nav) -> Unit) {
         val nav = Nav(mutableStateListOf<Screen>(Screen.Main(Tab.TODAY), Screen.Main(Tab.TODAY)))
         rule.setContent { DrLotteTheme(dark = dark) { content(nav) } }
+        capture(name)
+    }
+
+    private fun capture(name: String) {
         rule.waitForIdle()
         val root = rule.activity.window.decorView
         val bmp = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
@@ -103,6 +111,18 @@ class ScreenshotTest {
     }
     @Test fun dark() = shot("13_vandaag_donker", dark = true) { MainScreen(Tab.TODAY, it) }
     @Test fun conversation() = shot("09_instellingen_iconen") { SettingsScreen(it) }
+
+    /** Nothing in the settings shows that Lotte is a voice agent, nor its ID. */
+    @Test fun settingsHideTheVoiceAgent() {
+        rule.setContent { DrLotteTheme { SettingsScreen(Nav(mutableStateListOf<Screen>(Screen.Main(Tab.TODAY), Screen.Settings))) } }
+        rule.onNodeWithText("Over Dr. Lotte").performScrollTo().assertExists()
+        capture("09b_instellingen_onder")
+        rule.onAllNodes(
+            hasText("agent_", substring = true, ignoreCase = true) or hasText("ElevenLabs", substring = true, ignoreCase = true) or
+                hasText("Agent-ID", substring = true, ignoreCase = true) or hasText("API-sleutel", substring = true, ignoreCase = true),
+            useUnmergedTree = true,
+        ).assertCountEquals(0)
+    }
     @Test fun practiceTab() = shot("10_oefenen") { MainScreen(Tab.PRACTICE, it) }
 
     private val update = UpdateInfo("3.3.0", "v3.3.0", "dr-lotte-v3.3.0.apk", "https://github.com/frensv-cmd/dr-lotte/releases/download/v3.3.0/dr-lotte-v3.3.0.apk", 1)

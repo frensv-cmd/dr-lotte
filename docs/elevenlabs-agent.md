@@ -30,12 +30,17 @@ zoeken.
   Een test zoekt in `docs/`, `app/src/`, `web/src/`, README en LEESMIJ naar iets dat op een Tavily-sleutel lijkt.
 - Per zoekvraag kost `search_depth: "fast"` 1 Tavily-credit. De zoekvraag gaat naar Tavily; de prompt verbiedt
   namen en persoonlijke of gezondheidsgegevens in de zoekvraag.
-- Status: de tekst hieronder (tool en promptblok ACHTERGRONDINFORMATIE OPZOEKEN) moet nog in het dashboard worden
-  geplakt; tot dan werkt de agent zoals voorheen, zonder zoekfunctie.
+- Status: live sinds 02-12-2026. Tool `tool_0401m8vmbt3te83rdde1dyctp9kf` met header `Authorization` uit het
+  workspace-secret `tavily_api_key`; tool en promptblok eerst op de branch `zoekfunctie-tavily` gezet en getest,
+  daarna samengevoegd in Main. Prompt live: 8402 tekens, gelijk aan de tekst hieronder.
+- Getest in tekstmodus, op de branch en daarna live: geen zoekfunctie in de opening of bij "Ik ben wat onrustig";
+  bij een vraag naar Vipassana-cursussen in België zegt Lotte "Even kijken.", de tool geeft `success` en ze noemt
+  Dhamma Pajjota in Dilsen-Stokkem, zonder URL. Bij een vraag naar weekendretraites in Nederland werden het vier
+  zinnen en één aanbieder zonder plaats: Haiku volgt die vormregel niet altijd strikt.
 
 ## In het dashboard
 
-Staat live sinds 30-11-2026, behalve de zoekfunctie (zie hierboven). Bij een nieuwe agent (zie LEESMIJ) deze
+Staat live sinds 30-11-2026; de zoekfunctie sinds 02-12-2026. Bij een nieuwe agent (zie LEESMIJ) deze
 waarden opnieuw invullen.
 
 **Agent › First Message:** laten zoals het is. De nieuwe app zet het uit en laat Lotte zelf openen; alleen versie

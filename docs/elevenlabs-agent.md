@@ -118,6 +118,9 @@ Dezelfde body als JSON-schema (`api_schema.request_body_schema` in de API van El
 ```
 
 Tavily stuurt `answer` (een korte samenvatting) en `results` (titel, url, inhoud) terug; Lotte vat dat samen.
+Getest op 02-12-2026 met precies deze body (zonder sleutel, keyless): HTTP 200 in 1,3 s, `search_depth: "fast"`
+geaccepteerd, `answer` in het Nederlands en 3 resultaten (voor "Vipassana meditatiecursus 10 dagen België Nederland":
+Dhamma Talāka en Dhamma Pajjota).
 
 **Agent › System Prompt:**
 

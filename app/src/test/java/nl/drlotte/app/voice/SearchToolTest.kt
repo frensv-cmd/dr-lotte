@@ -50,8 +50,8 @@ class SearchToolTest {
         send("""{"type":"agent_tool_request","agent_tool_request":{"tool_name":"$tool","tool_call_id":"t1","tool_type":"webhook"}}""")
         send("""{"type":"agent_tool_response","agent_tool_response":{"tool_name":"$tool","tool_call_id":"t1","tool_type":"webhook","is_error":false}}""")
         assertSame(before, c.state.value)
-        send("""{"type":"agent_response","agent_response_event":{"agent_response":"In Dhamma Pajjota in Riemst zijn er cursussen van tien dagen."}}""")
-        assertEquals(listOf(Line(true, "In Dhamma Pajjota in Riemst zijn er cursussen van tien dagen.")), c.state.value.lines)
+        send("""{"type":"agent_response","agent_response_event":{"agent_response":"In Dhamma Pajjota in Dilsen-Stokkem zijn er cursussen van tien dagen."}}""")
+        assertEquals(listOf(Line(true, "In Dhamma Pajjota in Dilsen-Stokkem zijn er cursussen van tien dagen.")), c.state.value.lines)
         assertNull(c.state.value.error)
     }
 }

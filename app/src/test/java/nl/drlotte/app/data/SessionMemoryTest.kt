@@ -96,7 +96,7 @@ class SessionMemoryTest {
     /** The live agent's prompt is kept in docs/elevenlabs-agent.md: every {{variable}} in it must be sent. */
     @Test fun sendsEveryVariableThePromptUses() {
         val doc = listOf(File("../docs/elevenlabs-agent.md"), File("docs/elevenlabs-agent.md")).first { it.exists() }.readText()
-        val prompt = doc.substringAfter("**Agent › System Prompt:**").substringAfter("```text\n").substringBeforeLast("\n```")
+        val prompt = doc.substringAfter("**Agent › System Prompt:**").substringAfter("```text\n").substringBefore("\n```")
         val needed = Regex("\\{\\{(\\w+)}}").findAll(prompt).map { it.groupValues[1] }.toSet()
         assertEquals(setOf("laatste_sessie", "moment_van_de_dag", "sessions_done", "user_name", "recent_mood", "days_practiced", "last_exercise", "entry_point"), needed)
         val sent = vars(home, false, at(30, 9))

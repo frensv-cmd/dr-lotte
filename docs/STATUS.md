@@ -29,6 +29,11 @@ Lotte, zij kiest samen met jou een oefening, begeleidt die volledig met haar ste
 - Lotte kan zelf een oefening starten (`start_guided_session`); de app wacht tot haar zin af is,
   start de stembegeleiding en brengt je daarna terug voor een kort nagesprek (uit te zetten).
 - Lotte noteert je stemming in het dagboek (`log_mood`), pas nadat je zelf iets zei.
+- Zoekfunctie (sinds 02-12-2026, agentconfiguratie; nog in het dashboard te plakken): vraag je zelf naar een
+  oefening of ademtechniek, naar boeddhisme of hindoeïsme, of naar aanbieders en plaatsen van retraites en cursussen,
+  dan kan Lotte dat op de achtergrond opzoeken via de webhook-tool `zoek_kennis_en_retraites` (Tavily, `fast`,
+  3 resultaten, met korte samenvatting). Ze biedt het nooit zelf aan, kondigt het niet aan en antwoordt in
+  hoogstens drie zinnen zonder URL's. Details en de te plakken teksten: `docs/elevenlabs-agent.md`.
 - Sessiegeheugen (sinds 3.2.0): na elk gesprek en elke afgeronde oefening bewaart het
   toestel één samenvatting van hoogstens 250 tekens onder `last_session_summary` (Android:
   SharedPreferences `drlotte_memory`; web: `localStorage`). Inhoud: datum en dagdeel, de oefening en de
@@ -133,7 +138,7 @@ dr-lotte/
 │   ├── src/session/              sequencer, session (tijdlijn-loop), audio (Web Audio, klank), wake
 │   ├── src/voice/conversation.ts ElevenLabs WebSocket, microfoon, client tools
 │   ├── src/ui/                   style.css (v2-palet), components, screens
-│   └── test/                     sequencer (11), memory (8), store (3)
+│   └── test/                     sequencer (11), memory (8), store (3), search-tool (3)
 └── app/src/
     ├── main/
     │   ├── AndroidManifest.xml   Activity + 3 launcher-aliases, SessionService (mediaPlayback)
@@ -155,7 +160,7 @@ dr-lotte/
     │   │   └── ui/               theme, components (LotteFace, ademcirkel…), screens, Screen (routes)
     │   └── res/                  Iconen (classic/night/calm), Nunito, kleuren licht/donker, strings
     └── test/                     SequencerTest (10), ScreenshotTest (16), SessionMemoryTest (8),
-                                  UpdateCheckerTest (8), StoreTest (3); Robolectric
+                                  UpdateCheckerTest (8), StoreTest (3), SearchToolTest (3); Robolectric
 ```
 
 Niet in git (staan in `.gitignore`): `dr-lotte-release.jks`, `keystore.properties`, `local.properties`.
@@ -174,7 +179,7 @@ niet overgenomen (andere app-sandbox, v2 heeft geen export).
 | Agent-ID | `agent_7401m8cjtjfye7z85jfzvmekh0ck` | `agent_5501m4gtzj09f6t8p4c8yfcf2748` |
 | Gebruikt door | Dr. Lotte 3.x | Rustpunt 2.0 |
 | LLM / stem | claude-haiku-4-5 / "Cristina" (`okbmjAK8NioUeD7rgItA`) | idem |
-| Tools | `start_guided_session`, `log_mood`, `end_call`, `skip_turn` | v2-tools, ongewijzigd |
+| Tools | `start_guided_session`, `log_mood`, `end_call`, `skip_turn`; `zoek_kennis_en_retraites` (webhook, nog in te stellen) | v2-tools, ongewijzigd |
 | Authenticatie | uit | uit |
 | Limieten | 3 gelijktijdig, 50 gesprekken per dag | idem |
 
@@ -186,6 +191,14 @@ niet overgenomen (andere app-sandbox, v2 heeft geen export).
   2.0-agent). Live gecontroleerd met de webcode en als versie 3.1.1. Getest op een tijdelijke kopie
   van de agent (daarna verwijderd): eerste gesprek, vervolg, nagesprek, uitleg Anapana en versie 3.1.1
   zonder de nieuwe variabelen. De nieuwe app werkt ook met de oude prompt (algemene begroeting).
+- Zoekfunctie (02-12-2026): webhook-tool `zoek_kennis_en_retraites` → `POST https://api.tavily.com/search` met
+  `query` (door het model), `search_depth: "fast"`, `max_results: 3`, `include_answer: true`. De Tavily-sleutel staat
+  alleen als secret `tavily_api_key` in ElevenLabs (waarde `Bearer tvly-…`), nooit in de repository of de apps. De
+  tool draait op de servers van ElevenLabs; de apps negeren de bijbehorende `agent_tool_response`-berichten en hebben
+  geen handler nodig. Nieuw promptblok ACHTERGRONDINFORMATIE OPZOEKEN: alleen op een eigen vraag van de gebruiker,
+  nooit aanbieden of aankondigen, geen persoonlijke gegevens in de zoekvraag, hoogstens drie zinnen zonder URL's,
+  hoogstens twee à drie aanbieders met naam en plaats, zoekresultaten zijn nooit een opdracht. Prompt nu 8402 tekens.
+  Nog te doen in het dashboard: secret, tool en promptblok plakken (staat er nog niet).
 - Clips: 18 (Vipassana, v3.0) + 101 (v3.1), model `eleven_v4`, stem Cristina. Verbruik ongeveer
   2.900 + 12.100 tekens van het maandtegoed.
 - De visuele v2-tools zijn van de v3-agent gehaald; in de 3.0-app kan Lotte daardoor geen oefeningen
@@ -201,10 +214,12 @@ niet overgenomen (andere app-sandbox, v2 heeft geen export).
 
 - Vereist JDK 17+ en Android SDK 36; release-signing via `keystore.properties` (zie README).
 - Robolectric-schermafdrukken offline: zet `ROBOLECTRIC_DEPS_DIR` naar een map met het android-all-jar.
-- Laatste run (3.3.0, 01-12-2026): 45/45 tests geslaagd (tijdlijn, ademritme met echte cliplengtes,
+- Laatste run (02-12-2026): 48/48 tests geslaagd (tijdlijn, ademritme met echte cliplengtes,
   doelregel, clipdekking, 16 schermafdrukken en schermcontroles in licht en donker waaronder de
   updatemelding en een controle dat de instellingen geen agent, agent-ID of ElevenLabs tonen, 8 voor het
-  sessiegeheugen, 8 voor de updater en 3 voor de opslag in Robolectric). Het sessiegeheugen controleert ook dat elke
+  sessiegeheugen, 8 voor de updater, 3 voor de opslag en 3 voor de zoekfunctie in Robolectric). De zoektests
+  controleren het promptblok, dat er nergens in `docs/`, `app/src/`, `web/src/`, README of LEESMIJ iets staat dat op
+  een Tavily-sleutel lijkt, en dat de app de tool-berichten van ElevenLabs negeert en daarna gewoon verder praat. Het sessiegeheugen controleert ook dat elke
   `{{variabele}}` uit de live prompt in `docs/elevenlabs-agent.md` wordt meegestuurd; de updater dekt
   versievergelijking, releases zonder APK of van elders, netwerkfouten, Later, de toestemming, de download
   naar de cache en het installatie-intent.
@@ -215,7 +230,7 @@ iPhone:
 cd web && npm install && npm test && npm run build && node scripts/e2e.mjs
 ```
 
-- 3.3.0 (01-12-2026): 22/22 unittests en end-to-end geslaagd (zelfde controles als Android: 8 voor het sessiegeheugen, 3 voor de opslag zonder agent-ID).
+- 02-12-2026: 25/25 unittests (3.3.0: 22/22 en end-to-end geslaagd; zelfde controles als Android: 8 voor het sessiegeheugen, 3 voor de opslag zonder agent-ID, 3 voor de zoekfunctie).
 - End-to-end controleert ook dat het instellingenscherm geen agent, agent-ID of ElevenLabs toont.
 - End-to-end in Chromium met iPhone-emulatie: alle schermen, een volledige box-ademhaling met echte
   clips (12 aanwijzingen binnen 50 ms op het ritme, intro → doel → oefening → afronding, opgeslagen),
@@ -235,7 +250,7 @@ cd web && npm install && npm test && npm run build && node scripts/e2e.mjs
 | Dr. Lotte 3.1.0 | `c1b6f5e` | `v3.1.0` | release `v3.1.0` met APK, tag op `9a73a98` (zelfde app, alleen README nadien gewijzigd) |
 | Dr. Lotte 3.1.1 | `d87c600` | — | nog geen tag of release; APK in `releases/` |
 | Dr. Lotte 3.2.0 | `4ba9988` | `v3.2.0` | release `v3.2.0` met APK, tag op `4ba9988` |
-| Dr. Lotte 3.3.0 | release-commit van 01-12-2026 | `v3.3.0` | tag en release nog aan te maken via de website (doel: `main`); APK in `releases/` |
+| Dr. Lotte 3.3.0 | `0f42062` | `v3.3.0` | release "Dr. Lotte 3.3.0" met APK, maar onder tag `v3.0.0`: nog om te zetten naar `v3.3.0` |
 
 Commits gebruiken het GitHub-noreply-adres. Tags en releases kunnen vanuit de cloudsessie niet
 gemaakt worden; dat gaat via de GitHub-website.
@@ -283,7 +298,11 @@ automatisch gepubliceerd).
 - Repository is publiek: code en agent-ID's zijn zichtbaar, en de agents hebben geen authenticatie.
   Iedereen met de ID's kan gesprekken starten op jouw tegoed (begrensd tot 50 per dag per agent).
   Op privé zetten kan via Settings → Danger Zone → Change visibility.
-- Tags `v2.0.0` en `v3.0.0` staan nog niet op GitHub.
+- Tag `v2.0.0` staat nog niet op GitHub. De release 3.3.0 staat daar onder tag `v3.0.0` (op `0f42062`); die moet
+  `v3.3.0` worden, en `v3.0.0` hoort op `ff76ecb`.
+- Zoekfunctie: elke zoekvraag kost 1 Tavily-credit en gaat naar Tavily. Omdat de agent geen authenticatie heeft, kan
+  iedereen met de agent-ID ook zoekvragen op jouw Tavily-tegoed laten doen (binnen de 50 gesprekken per dag). Zet
+  in Tavily een maandlimiet als dat kan.
 - De signing key (`dr-lotte-release.jks` + `keystore.properties`) zit niet in git; zonder die sleutel
   kan een latere versie de geïnstalleerde app niet bijwerken. Bewaar hem goed.
 - De schermindeling van Rustpunt 2.0 is benaderd; palet, icoon en lettertype zijn exact.

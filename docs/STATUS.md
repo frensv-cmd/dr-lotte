@@ -29,6 +29,9 @@ Lotte, zij kiest samen met jou een oefening, begeleidt die volledig met haar ste
 - Lotte kan zelf een oefening starten (`start_guided_session`); de app wacht tot haar zin af is,
   start de stembegeleiding en brengt je daarna terug voor een kort nagesprek (uit te zetten).
 - Lotte noteert je stemming in het dagboek (`log_mood`), pas nadat je zelf iets zei.
+- Afsluitend bedankje (02-12-2026, agentconfiguratie; nog in het dashboard te plakken): op "dank je wel",
+  "bedankt" e.d. na een gesprek, oefening of zoekopdracht antwoordt Lotte alleen "Graag gedaan.", zonder vervolgvraag
+  of nieuw aanbod. Stelt de gebruiker in hetzelfde bericht een nieuwe vraag, dan beantwoordt ze die.
 - Zoekfunctie (live sinds 02-12-2026, agentconfiguratie): vraag je zelf naar een
   oefening of ademtechniek, naar boeddhisme of hindoeïsme, of naar aanbieders en plaatsen van retraites en cursussen,
   dan kan Lotte dat op de achtergrond opzoeken via de webhook-tool `zoek_kennis_en_retraites` (Tavily, `fast`,
@@ -138,7 +141,7 @@ dr-lotte/
 │   ├── src/session/              sequencer, session (tijdlijn-loop), audio (Web Audio, klank), wake
 │   ├── src/voice/conversation.ts ElevenLabs WebSocket, microfoon, client tools
 │   ├── src/ui/                   style.css (v2-palet), components, screens
-│   └── test/                     sequencer (11), memory (8), store (3), search-tool (3)
+│   └── test/                     sequencer (11), memory (8), store (3), search-tool (3), prompt (2)
 └── app/src/
     ├── main/
     │   ├── AndroidManifest.xml   Activity + 3 launcher-aliases, SessionService (mediaPlayback)
@@ -160,7 +163,8 @@ dr-lotte/
     │   │   └── ui/               theme, components (LotteFace, ademcirkel…), screens, Screen (routes)
     │   └── res/                  Iconen (classic/night/calm), Nunito, kleuren licht/donker, strings
     └── test/                     SequencerTest (10), ScreenshotTest (16), SessionMemoryTest (8),
-                                  UpdateCheckerTest (8), StoreTest (3), SearchToolTest (3); Robolectric
+                                  UpdateCheckerTest (8), StoreTest (3), SearchToolTest (3),
+                                  PromptRulesTest (2); Robolectric
 ```
 
 Niet in git (staan in `.gitignore`): `dr-lotte-release.jks`, `keystore.properties`, `local.properties`.
@@ -201,6 +205,10 @@ niet overgenomen (andere app-sandbox, v2 heeft geen export).
   Live sinds 02-12-2026 (tool `tool_0401m8vmbt3te83rdde1dyctp9kf`, via branch `zoekfunctie-tavily` samengevoegd in
   Main). Getest in tekstmodus op de branch en live: tool geeft `success`, Lotte kondigt niets aan behalve "Even
   kijken." en noemt geen URL's; één antwoord had vier zinnen in plaats van drie.
+- Afsluitend bedankje (02-12-2026): nieuw promptblok AFSLUITEND BEDANKJE plus verwijzingen in toon, nagesprek,
+  zoekfunctie en afsluiting ("Sluit af met iets bemoedigends" geldt alleen nog als Lotte zelf afrondt). Prompt in
+  `docs/elevenlabs-agent.md`: 9790 tekens, nog in het dashboard te plakken (live: 8402). Getest op een tijdelijke,
+  gearchiveerde branch: vier bedankjes, telkens alleen "Graag gedaan.".
 - Clips: 18 (Vipassana, v3.0) + 101 (v3.1), model `eleven_v4`, stem Cristina. Verbruik ongeveer
   2.900 + 12.100 tekens van het maandtegoed.
 - De visuele v2-tools zijn van de v3-agent gehaald; in de 3.0-app kan Lotte daardoor geen oefeningen
@@ -216,12 +224,13 @@ niet overgenomen (andere app-sandbox, v2 heeft geen export).
 
 - Vereist JDK 17+ en Android SDK 36; release-signing via `keystore.properties` (zie README).
 - Robolectric-schermafdrukken offline: zet `ROBOLECTRIC_DEPS_DIR` naar een map met het android-all-jar.
-- Laatste run (02-12-2026): 48/48 tests geslaagd (tijdlijn, ademritme met echte cliplengtes,
+- Laatste run (02-12-2026): 50/50 tests geslaagd (tijdlijn, ademritme met echte cliplengtes,
   doelregel, clipdekking, 16 schermafdrukken en schermcontroles in licht en donker waaronder de
   updatemelding en een controle dat de instellingen geen agent, agent-ID of ElevenLabs tonen, 8 voor het
-  sessiegeheugen, 8 voor de updater, 3 voor de opslag en 3 voor de zoekfunctie in Robolectric). De zoektests
+  sessiegeheugen, 8 voor de updater, 3 voor de opslag, 3 voor de zoekfunctie in Robolectric en 2 voor de systeemprompt). De zoektests
   controleren het promptblok, dat er nergens in `docs/`, `app/src/`, `web/src/`, README of LEESMIJ iets staat dat op
-  een Tavily-sleutel lijkt, en dat de app de tool-berichten van ElevenLabs negeert en daarna gewoon verder praat. Het sessiegeheugen controleert ook dat elke
+  een Tavily-sleutel lijkt, en dat de app de tool-berichten van ElevenLabs negeert en daarna gewoon verder praat. De prompttests controleren dat alle
+  onderdelen van de systeemprompt in volgorde blijven staan, de naamregel en de regel voor het afsluitend bedankje. Het sessiegeheugen controleert ook dat elke
   `{{variabele}}` uit de live prompt in `docs/elevenlabs-agent.md` wordt meegestuurd; de updater dekt
   versievergelijking, releases zonder APK of van elders, netwerkfouten, Later, de toestemming, de download
   naar de cache en het installatie-intent.
@@ -232,7 +241,7 @@ iPhone:
 cd web && npm install && npm test && npm run build && node scripts/e2e.mjs
 ```
 
-- 02-12-2026: 25/25 unittests (3.3.0: 22/22 en end-to-end geslaagd; zelfde controles als Android: 8 voor het sessiegeheugen, 3 voor de opslag zonder agent-ID, 3 voor de zoekfunctie).
+- 02-12-2026: 27/27 unittests (3.3.0: 22/22 en end-to-end geslaagd; zelfde controles als Android: 8 voor het sessiegeheugen, 3 voor de opslag zonder agent-ID, 3 voor de zoekfunctie, 2 voor de systeemprompt).
 - End-to-end controleert ook dat het instellingenscherm geen agent, agent-ID of ElevenLabs toont.
 - End-to-end in Chromium met iPhone-emulatie: alle schermen, een volledige box-ademhaling met echte
   clips (12 aanwijzingen binnen 50 ms op het ritme, intro → doel → oefening → afronding, opgeslagen),

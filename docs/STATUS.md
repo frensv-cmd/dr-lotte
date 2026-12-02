@@ -29,7 +29,7 @@ Lotte, zij kiest samen met jou een oefening, begeleidt die volledig met haar ste
 - Lotte kan zelf een oefening starten (`start_guided_session`); de app wacht tot haar zin af is,
   start de stembegeleiding en brengt je daarna terug voor een kort nagesprek (uit te zetten).
 - Lotte noteert je stemming in het dagboek (`log_mood`), pas nadat je zelf iets zei.
-- Afsluitend bedankje (02-12-2026, agentconfiguratie; nog in het dashboard te plakken): op "dank je wel",
+- Afsluitend bedankje (live sinds 02-12-2026, agentconfiguratie): op "dank je wel",
   "bedankt" e.d. na een gesprek, oefening of zoekopdracht antwoordt Lotte alleen "Graag gedaan.", zonder vervolgvraag
   of nieuw aanbod. Stelt de gebruiker in hetzelfde bericht een nieuwe vraag, dan beantwoordt ze die.
 - Zoekfunctie (live sinds 02-12-2026, agentconfiguratie): vraag je zelf naar een
@@ -206,9 +206,9 @@ niet overgenomen (andere app-sandbox, v2 heeft geen export).
   Main). Getest in tekstmodus op de branch en live: tool geeft `success`, Lotte kondigt niets aan behalve "Even
   kijken." en noemt geen URL's; één antwoord had vier zinnen in plaats van drie.
 - Afsluitend bedankje (02-12-2026): nieuw promptblok AFSLUITEND BEDANKJE plus verwijzingen in toon, nagesprek,
-  zoekfunctie en afsluiting ("Sluit af met iets bemoedigends" geldt alleen nog als Lotte zelf afrondt). Prompt in
-  `docs/elevenlabs-agent.md`: 9790 tekens, nog in het dashboard te plakken (live: 8402). Getest op een tijdelijke,
-  gearchiveerde branch: vier bedankjes, telkens alleen "Graag gedaan.".
+  zoekfunctie en afsluiting ("Sluit af met iets bemoedigends" geldt alleen nog als Lotte zelf afrondt). Prompt live en
+  in `docs/elevenlabs-agent.md`: 9790 tekens. Getest op de branch `afsluitend-bedankje` (vier bedankjes, telkens
+  alleen "Graag gedaan."), daarna samengevoegd in Main en live nog eens gecontroleerd.
 - Clips: 18 (Vipassana, v3.0) + 101 (v3.1), model `eleven_v4`, stem Cristina. Verbruik ongeveer
   2.900 + 12.100 tekens van het maandtegoed.
 - De visuele v2-tools zijn van de v3-agent gehaald; in de 3.0-app kan Lotte daardoor geen oefeningen

@@ -40,15 +40,16 @@ zoeken.
 
 ## In het dashboard
 
-Staat live sinds 30-11-2026; de zoekfunctie sinds 02-12-2026. De regel AFSLUITEND BEDANKJE (02-12-2026) staat nog niet
-live: plak de volledige System Prompt hieronder in het dashboard (9790 tekens).
+Staat live sinds 30-11-2026; de zoekfunctie en de regel AFSLUITEND BEDANKJE sinds 02-12-2026. De System Prompt
+hieronder is gelijk aan de live prompt (9790 tekens).
 
 Afsluitend bedankje: na "dank je wel", "dankjewel", "bedankt", "top, bedankt" of "merci" zegt Lotte alleen
 "Graag gedaan." (hooguit "Graag gedaan, tot de volgende keer."), zonder vervolgvraag, check-in of nieuw aanbod. De regel
 staat als eigen blok na TOON EN AANSPREEKVORM, met verwijzingen in de gespreksstijl, het nagesprek, de zoekfunctie en
-de afsluiting. Getest op een tijdelijke branch (gearchiveerd, niet samengevoegd) met claude-haiku-4-5: na een tip, na
-een zoekopdracht en in een nagesprek na de Bodyscan antwoordde Lotte telkens alleen "Graag gedaan."; op "Bedankt! Wat
-is Metta eigenlijk?" beantwoordde ze de vraag. Bij een nieuwe agent (zie LEESMIJ) deze
+de afsluiting. Getest op de branch `afsluitend-bedankje` met claude-haiku-4-5: na een tip, na een zoekopdracht en in een
+nagesprek na de Bodyscan antwoordde Lotte telkens alleen "Graag gedaan."; op "Bedankt! Wat is Metta eigenlijk?"
+beantwoordde ze de vraag. Daarna die branch samengevoegd in Main en live nog eens gecontroleerd ("Bedankt." na een
+slaaptip: "Graag gedaan."). Bij een nieuwe agent (zie LEESMIJ) deze
 waarden opnieuw invullen.
 
 **Agent › First Message:** laten zoals het is. De nieuwe app zet het uit en laat Lotte zelf openen; alleen versie

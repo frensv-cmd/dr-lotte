@@ -1,6 +1,6 @@
 # Dr. Lotte – functionaliteit, structuur en status
 
-*Stand van zaken: 1 december 2026 · versie 3.3.0*
+*Stand van zaken: 4 december 2026 · versie 3.3.0 · handover: https://claude.ai/artifact/G9C6FnZgTbnZbZn1fHrQtc*
 
 ## In het kort
 
@@ -261,7 +261,7 @@ cd web && npm install && npm test && npm run build && node scripts/e2e.mjs
 | Dr. Lotte 3.1.0 | `c1b6f5e` | `v3.1.0` | release `v3.1.0` met APK, tag op `9a73a98` (zelfde app, alleen README nadien gewijzigd) |
 | Dr. Lotte 3.1.1 | `d87c600` | — | nog geen tag of release; APK in `releases/` |
 | Dr. Lotte 3.2.0 | `4ba9988` | `v3.2.0` | release `v3.2.0` met APK, tag op `4ba9988` |
-| Dr. Lotte 3.3.0 | `0f42062` | `v3.3.0` | release "Dr. Lotte 3.3.0" met APK, maar onder tag `v3.0.0`: nog om te zetten naar `v3.3.0` |
+| Dr. Lotte 3.3.0 | `0f42062` | `v3.3.0` | release `v3.3.0` met APK, gemarkeerd als latest |
 
 Commits gebruiken het GitHub-noreply-adres. Tags en releases kunnen vanuit de cloudsessie niet
 gemaakt worden; dat gaat via de GitHub-website.
@@ -309,8 +309,7 @@ automatisch gepubliceerd).
 - Repository is publiek: code en agent-ID's zijn zichtbaar, en de agents hebben geen authenticatie.
   Iedereen met de ID's kan gesprekken starten op jouw tegoed (begrensd tot 50 per dag per agent).
   Op privé zetten kan via Settings → Danger Zone → Change visibility.
-- Tag `v2.0.0` staat nog niet op GitHub. De release 3.3.0 staat daar onder tag `v3.0.0` (op `0f42062`); die moet
-  `v3.3.0` worden, en `v3.0.0` hoort op `ff76ecb`.
+- Tag `v2.0.0` staat nog niet op GitHub, en tag `v3.0.0` staat daar op `0f42062` (3.3.0) in plaats van `ff76ecb`.
 - Zoekfunctie: elke zoekvraag kost 1 Tavily-credit en gaat naar Tavily. Omdat de agent geen authenticatie heeft, kan
   iedereen met de agent-ID ook zoekvragen op jouw Tavily-tegoed laten doen (binnen de 50 gesprekken per dag). Zet
   in Tavily een maandlimiet als dat kan.
